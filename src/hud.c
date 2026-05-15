@@ -47,11 +47,32 @@ void hud_install_palettes(void)
     SetPalette(SPRITE_PLANE, PAL_STAR,    0, RGB(15,14,2),  RGB(12,11,0),  RGB(8,7,0));
     SetPalette(SPRITE_PLANE, PAL_GARBAGE, 0, RGB(8,8,8),    RGB(5,5,5),    RGB(3,3,3));
 
-    /* Character sprite palettes (will be refined with real assets) */
-    SetPalette(SPRITE_PLANE, 7, 0, RGB(4,6,15),  RGB(2,3,12),  RGB(12,4,4));  /* Cotton: blue + red */
-    SetPalette(SPRITE_PLANE, 8, 0, RGB(12,4,12), RGB(8,2,8),   RGB(15,12,4)); /* Appli: purple + gold */
-    SetPalette(SPRITE_PLANE, 9, 0, RGB(4,15,8),  RGB(2,10,4),  RGB(14,12,8)); /* Silk: green fairy */
-    SetPalette(SPRITE_PLANE,10, 0, RGB(12,2,2),  RGB(8,6,10),  RGB(4,2,6));   /* Wool: red + grey */
+    /* Character sprite palettes
+     * png2sprite 2bpp mapping: 1=brightest, 2=mid, 3=darkest
+     * Cotton: bright=skin, mid=blue outfit, dark=red hair/outline
+     * Appli: bright=skin, mid=purple outfit, dark=blonde hair/outline
+     * Silk: bright=light green wings, mid=green body, dark=dark green/blue
+     * Needle: bright=light, mid=dark body, dark=outline
+     */
+    SetPalette(SPRITE_PLANE, SPAL_COTTON, 0,
+        RGB(15,12,10),   /* col1: skin (brightest) */
+        RGB(3,5,12),     /* col2: blue outfit (mid) */
+        RGB(10,3,3));    /* col3: red hair/outline (darkest) */
+
+    SetPalette(SPRITE_PLANE, SPAL_APPLI, 0,
+        RGB(15,13,8),    /* col1: skin/blonde (brightest) */
+        RGB(10,3,10),    /* col2: purple outfit (mid) */
+        RGB(6,2,8));     /* col3: dark purple/outline (darkest) */
+
+    SetPalette(SPRITE_PLANE, SPAL_SILK, 0,
+        RGB(8,15,8),     /* col1: bright green (brightest) */
+        RGB(4,10,5),     /* col2: mid green body (mid) */
+        RGB(2,6,8));     /* col3: dark teal/outline (darkest) */
+
+    SetPalette(SPRITE_PLANE, SPAL_NEEDLE, 0,
+        RGB(12,10,12),   /* col1: light (brightest) */
+        RGB(6,4,8),      /* col2: dark purple body (mid) */
+        RGB(3,2,4));     /* col3: outline (darkest) */
 
     /* Scroll Plane 2 — night sky background */
     SetPalette(SCR_2_PLANE, 0, RGB(0,0,2), RGB(1,1,4), RGB(2,2,6), RGB(0,0,0));

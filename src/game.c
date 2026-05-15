@@ -6,6 +6,7 @@
 #include "field.h"
 #include "gems.h"
 #include "hud.h"
+#include "chars.h"
 
 /* ============================================================
  * State
@@ -65,6 +66,7 @@ void game_init(u8 character, u8 start_level)
     field_init();
     hud_init(level, player_char);
     gems_init();
+    chars_init(player_char);
 }
 
 /* ============================================================
@@ -133,6 +135,7 @@ void game_update(u8 pad_press)
             gems_cleared = gems_cleared + cleared;
             hud_update_score(score);
             hud_show_chain(chain_count);
+            chars_set_state(CHAR_ATTACK);
 
             /* After clearing, apply gravity again */
             field_draw_grid();
@@ -171,6 +174,9 @@ void game_update(u8 pad_press)
         hud_update_score(score);
         break;
     }
+
+    /* Update character animation every frame */
+    chars_update();
 }
 
 /* ============================================================
