@@ -6,10 +6,11 @@
 #include "ngpc.h"
 
 void chars_init(u8 character);
+void chars_init_vs(u8 character);
 void chars_set_state(u8 state);
+void chars_set_vs_state(u8 state);
 void chars_update(void);
 
-/* Character animation states */
 #define CHAR_IDLE     0
 #define CHAR_ATTACK   1
 #define CHAR_HURT     2

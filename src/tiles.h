@@ -1,13 +1,11 @@
-/* tiles.h — Tile data and indices */
+/* tiles.h — Tile data and indices for Puzzle Fighter CvS */
 
 #ifndef TILES_H
 #define TILES_H
 
 #include "ngpc.h"
 
-/* System font occupies 0-143. Custom tiles from 144+ */
-
-/* Gem tiles */
+/* Gem tiles (144-150) */
 #define TILE_GEM_NORMAL   144
 #define TILE_GEM_POWER    145
 #define TILE_GEM_CRASH    146
@@ -16,7 +14,7 @@
 #define TILE_GEM_LOCKED   149
 #define TILE_GEM_CLEAR    150
 
-/* Border tiles */
+/* Border tiles (152-157) */
 #define TILE_BORDER_H     152
 #define TILE_BORDER_V     153
 #define TILE_BORDER_TL    154
@@ -24,20 +22,32 @@
 #define TILE_BORDER_BL    156
 #define TILE_BORDER_BR    157
 
-/* HUD tiles */
+/* HUD tiles (160-161) */
 #define TILE_HUD_METER    160
 #define TILE_HUD_METER_E  161
 
-/* Character sprite tiles: Cotton 24x32=12 tiles, Silk 16x16=4 tiles */
-#define TILE_COTTON_BASE  200
-#define TILE_SILK_BASE    216
+/* Fighter sprite tiles: 2 active at a time (P1 + VS) */
+#define TILE_FIGHTER_BASE 256
+#define TILES_PER_FIGHTER 12
 
-#define CHAR_TILES_W   3    /* 24/8 */
-#define CHAR_TILES_H   4    /* 32/8 */
-#define CHEER_TILES_W  2    /* 16/8 */
-#define CHEER_TILES_H  2    /* 16/8 */
-#define CHAR_TILE_COUNT   12  /* 3x4 */
-#define CHEER_TILE_COUNT  4   /* 2x2 */
+/* Character IDs */
+#define CHAR_SAKURA   0
+#define CHAR_FELICIA  1
+#define CHAR_MORRIGAN 2
+#define CHAR_CHUNLI   3
+#define CHAR_MAI      4
+#define CHAR_YURI     5
+#define CHAR_LEONA    6
+#define CHAR_ATHENA   7
+#define CHAR_COUNT    8
+
+/* Team IDs */
+#define TEAM_CAPCOM   0
+#define TEAM_SNK      1
+
+/* Character tile grid = 24x32 = 3x4 */
+#define CHAR_TILES_W   3
+#define CHAR_TILES_H   4
 
 /* Scroll palette indices */
 #define PAL_HUD       0
@@ -49,17 +59,35 @@
 #define PAL_BORDER    6
 
 /* Sprite palette indices */
-#define SPAL_COTTON   7
-#define SPAL_APPLI    8
-#define SPAL_SILK     9
-#define SPAL_NEEDLE   10
-#define SPAL_WOOL     11
+#define SPAL_P1       7
+#define SPAL_VS       8
+#define SPAL_GEM1     1
+#define SPAL_GEM2     2
+#define SPAL_GEM3     3
+#define SPAL_GEM4     4
+
+/* Arena background tiles (scroll plane 2) */
+/* 280 + 183 = 463 of 512 max */
+#define TILE_ARENA_BASE   280
+#define ARENA_TILE_COUNT  20
 
 void tiles_install(void);
-void tiles_install_character(u8 character);
+void tiles_install_fighter(u8 char_id, u16 tile_offset);
+void tiles_install_fighter_frame(u8 char_id, u8 state, u8 frame, u16 tile_offset);
+void tiles_install_arena(void);
+void arena_draw(void);
 
-/* Tile emptiness flags (1=has content, 0=empty/transparent) */
-extern const u8 cotton_tile_used[12];
-extern const u8 silk_tile_used[4];
+/* State indices for animation lookup */
+#define ANIM_IDLE     0
+#define ANIM_ATTACK   1
+#define ANIM_SPECIAL  2
+#define ANIM_HURT     3
+#define ANIM_WIN      4
+
+/* Frame counts per character per state */
+extern const u8 fighter_frame_count[8][5];
+
+/* Tile emptiness flags per character */
+extern const u8 fighter_tile_used[8][12];
 
 #endif

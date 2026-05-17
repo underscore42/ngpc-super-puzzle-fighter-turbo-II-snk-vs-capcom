@@ -14,6 +14,12 @@
 void field_init(void)
 {
     ClearScreen(SCR_1_PLANE);
+    ClearScreen(SCR_2_PLANE);
+
+    /* Install and draw the Japan Arena background on scroll plane 2 */
+    tiles_install_arena();
+    arena_draw();
+
     field_draw_border();
     field_draw_grid();
 }

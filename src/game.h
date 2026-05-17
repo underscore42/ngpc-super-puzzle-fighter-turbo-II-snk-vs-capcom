@@ -5,61 +5,47 @@
 
 #include "ngpc.h"
 
-/* ============================================================
- * Playfield constants
- * ============================================================ */
-#define GRID_COLS     6       /* columns */
-#define GRID_ROWS     12      /* rows */
-#define GRID_X     1       /* tile X origin on scroll plane */
-#define GRID_Y     2       /* tile Y origin on scroll plane */
+/* Playfield: centered layout */
+#define GRID_COLS   6
+#define GRID_ROWS   12
+#define GRID_X      7       /* tile X origin (centered: 7-12) */
+#define GRID_Y      2       /* tile Y origin */
 
-/* ============================================================
- * Gem types (stored in grid cells)
- * ============================================================ */
+/* Gem types */
 #define GEM_EMPTY   0
-#define GEM_FIRE    1   /* red/orange */
-#define GEM_ICE     2   /* blue */
-#define GEM_WIND    3   /* green */
-#define GEM_STAR    4   /* yellow */
-#define GEM_CRASH   5   /* crash gem (colour stored separately) */
-#define GEM_GARBAGE 6   /* grey garbage from Wool */
-#define GEM_LOCKED  7   /* locked garbage (boss) */
+#define GEM_FIRE    1
+#define GEM_ICE     2
+#define GEM_WIND    3
+#define GEM_STAR    4
+#define GEM_CRASH   5
+#define GEM_GARBAGE 6
+#define GEM_LOCKED  7
 
 #define GEM_COLOUR_MASK 0x0F
-#define GEM_POWER_BIT   0x10    /* set if part of a power gem */
-#define GEM_CRASH_BIT   0x20    /* set if this is a crash gem */
+#define GEM_POWER_BIT   0x10
+#define GEM_CRASH_BIT   0x20
 
-/* ============================================================
- * Game state
- * ============================================================ */
-/* Grid: each cell is a u8
- * Low 4 bits = gem type (GEM_FIRE..GEM_LOCKED)
- * Bit 4 = power gem flag
- * Bit 5 = crash gem flag
- */
 extern u8 grid[GRID_ROWS][GRID_COLS];
-
 extern u16 score;
 extern u8  level;
 extern u8  chain_count;
 extern u8  gems_cleared;
 extern u8  gems_target;
-extern u8  drop_speed;        /* frames per row */
+extern u8  drop_speed;
 extern u8  drop_timer;
-extern u8  player_char;       /* 0=Cotton, 1=Appli */
+extern u8  player_char;
+extern u8  vs_char;
+extern u8  vs_health;
 
-/* ============================================================
- * Functions
- * ============================================================ */
-void game_init(u8 character, u8 start_level);
+void game_init(u8 p1_character, u8 vs_character, u8 start_level);
 void game_update(u8 pad_press);
 u8   game_is_over(void);
+u8   game_is_level_clear(void);
 
-/* Grid operations */
 void grid_clear(void);
-u8   grid_apply_gravity(void);     /* returns 1 if anything moved */
-u8   grid_check_crash(void);       /* returns count of gems cleared */
-u8   grid_check_power_gems(void);  /* returns 1 if new power gem formed */
+u8   grid_apply_gravity(void);
+u8   grid_check_crash(void);
+u8   grid_check_power_gems(void);
 void grid_add_garbage(u8 count);
 
 #endif

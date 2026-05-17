@@ -35,10 +35,10 @@ static u8 rand_gem(void)
 
 static u8 rand_is_crash(void)
 {
-    /* ~1 in 12 chance of crash gem */
+    /* ~1 in 4 chance of crash gem */
     rng_state = rng_state ^ (rng_state << 5);
     rng_state = rng_state ^ (rng_state >> 3);
-    return ((rng_state & 0x01) == 0) ? 1 : 0;
+    return ((rng_state & 0x03) == 0) ? 1 : 0;
 }
 
 /* ============================================================
@@ -275,8 +275,7 @@ void gems_lock_to_grid(void)
 }
 
 /* ============================================================
- * Draw falling pair as sprites
- * Sprites 0 and 1 used for the active pair
+ * Draw falling pair as sprites (0-1) and next piece preview (2-3)
  * ============================================================ */
 void gems_draw_sprites(void)
 {
@@ -288,6 +287,10 @@ void gems_draw_sprites(void)
     u8 tile2;
     u8 pal1;
     u8 pal2;
+    u8 next_pal1;
+    u8 next_pal2;
+    u8 next_tile1;
+    u8 next_tile2;
 
     if (!pair_active)
     {
@@ -321,4 +324,20 @@ void gems_draw_sprites(void)
 
     SetSprite(1, tile2, 0, px, py, pal2);
     SpriteControl(1, SPR_FRONT, 0);
+
+    /* Next piece preview — sprites 2 and 3 */
+    /* Position below playfield: tile (GRID_X+1, 15) and (GRID_X+1, 16) */
+    next_pal1 = next_gem1 & GEM_COLOUR_MASK;
+    next_tile1 = TILE_GEM_NORMAL;
+    if (next_gem1 & GEM_CRASH_BIT)
+    {
+        next_tile1 = TILE_GEM_CRASH;
+    }
+    next_pal2 = next_gem2 & GEM_COLOUR_MASK;
+    next_tile2 = TILE_GEM_NORMAL;
+
+    SetSprite(2, next_tile1, 0, (GRID_X + 1) * 8, 15 * 8, next_pal1);
+    SpriteControl(2, SPR_FRONT, 0);
+    SetSprite(3, next_tile2, 0, (GRID_X + 1) * 8, 16 * 8, next_pal2);
+    SpriteControl(3, SPR_FRONT, 0);
 }

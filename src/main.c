@@ -37,7 +37,6 @@ static u8 game_state;
 static u8 pad_cur;
 static u8 pad_prev;
 static u8 pad_press;
-static u8 selected_char;   /* 0 = Cotton+Silk, 1 = Appli+Needle */
 static u8 current_level;
 static u16 frame_count;
 
@@ -46,6 +45,9 @@ static void title_init(void);
 static void charsel_init(void);
 static void gameover_init(void);
 static void pause_init(void);
+static void levelclear_init(void);
+static void levelclear_update(void);
+static void win_update(void);
 
 /* ============================================================
  * Title screen
@@ -62,17 +64,17 @@ static void title_init(void)
         RGB(6, 6, 6));
 
     /* Title text */
-    PrintString(SCR_1_PLANE, 0, 2, 3, "MAGICAL NIGHT");
-    PrintString(SCR_1_PLANE, 0, 2, 5, "COTTON & SILK");
+    PrintString(SCR_1_PLANE, 0, 1, 2, "SUPER  PUZZLE");
+    PrintString(SCR_1_PLANE, 0, 3, 4, "FIGHTER!!");
 
     /* Subtitle */
-    PrintString(SCR_1_PLANE, 0, 3, 8, "PUZZLE FIGHTER");
+    PrintString(SCR_1_PLANE, 0, 1, 7, "CAPCOM  VS  SNK");
 
     /* Prompt */
     PrintString(SCR_1_PLANE, 0, 3, 14, "PRESS A BUTTON");
 
     /* Version */
-    PrintString(SCR_1_PLANE, 0, 6, 17, "V0.1");
+    PrintString(SCR_1_PLANE, 0, 6, 17, "V0.2");
 
     frame_count = 0;
 }
@@ -99,52 +101,81 @@ static void title_update(void)
 }
 
 /* ============================================================
- * Character select (placeholder)
+ * Team select — Capcom vs SNK
  * ============================================================ */
+static u8 selected_team;    /* 0=Capcom, 1=SNK */
+static u8 current_round;    /* 0-3, which opponent */
+
+/* Opponent order: if you pick Capcom, fight SNK team in order */
+static const u8 capcom_team[4] = { 0, 1, 2, 3 };   /* Sakura,Felicia,Morrigan,Chun-Li */
+static const u8 snk_team[4]    = { 4, 5, 6, 7 };   /* Mai,Yuri,Leona,Athena */
+
+static const char * const char_names[8] = {
+    "SAKURA  ", "FELICIA ", "MORRIGAN", "CHUN-LI ",
+    "MAI     ", "YURI    ", "LEONA   ", "ATHENA  "
+};
+
+static u8 get_p1_char(void)
+{
+    /* P1 is first character of their team */
+    if (selected_team == 0)
+        return capcom_team[current_round < 4 ? 0 : current_round];
+    else
+        return snk_team[current_round < 4 ? 0 : current_round];
+}
+
+static u8 get_vs_char(void)
+{
+    /* VS is the opponent from the other team */
+    if (selected_team == 0)
+        return snk_team[current_round];
+    else
+        return capcom_team[current_round];
+}
+
 static void charsel_init(void)
 {
     ClearScreen(SCR_1_PLANE);
 
-    PrintString(SCR_1_PLANE, 0, 2, 2, "SELECT PLAYER");
-    PrintString(SCR_1_PLANE, 0, 1, 6, "> COTTON + SILK");
-    PrintString(SCR_1_PLANE, 0, 1, 8, "  APPLI + NEEDLE");
+    PrintString(SCR_1_PLANE, 0, 2, 1, "SELECT  TEAM");
 
-    selected_char = 0;
+    PrintString(SCR_1_PLANE, 0, 0, 4, "> TEAM CAPCOM");
+    PrintString(SCR_1_PLANE, 0, 2, 6, "SAKURA");
+    PrintString(SCR_1_PLANE, 0, 2, 7, "FELICIA");
+    PrintString(SCR_1_PLANE, 0, 2, 8, "MORRIGAN");
+    PrintString(SCR_1_PLANE, 0, 2, 9, "CHUN-LI");
+
+    PrintString(SCR_1_PLANE, 0, 0, 11, "  TEAM SNK");
+    PrintString(SCR_1_PLANE, 0, 2, 13, "MAI");
+    PrintString(SCR_1_PLANE, 0, 2, 14, "YURI");
+    PrintString(SCR_1_PLANE, 0, 2, 15, "LEONA");
+    PrintString(SCR_1_PLANE, 0, 2, 16, "ATHENA");
+
+    selected_team = 0;
 }
 
 static void charsel_update(void)
 {
-    /* Move cursor */
-    if (pad_press & J_UP)
-    {
-        selected_char = 0;
-    }
-    if (pad_press & J_DOWN)
-    {
-        selected_char = 1;
-    }
+    if (pad_press & J_UP)   selected_team = 0;
+    if (pad_press & J_DOWN) selected_team = 1;
 
     /* Draw cursor */
-    PrintString(SCR_1_PLANE, 0, 1, 6, "  ");
-    PrintString(SCR_1_PLANE, 0, 1, 8, "  ");
-    if (selected_char == 0)
-    {
-        PrintString(SCR_1_PLANE, 0, 1, 6, "> ");
-    }
+    PrintString(SCR_1_PLANE, 0, 0, 4,  "  ");
+    PrintString(SCR_1_PLANE, 0, 0, 11, "  ");
+    if (selected_team == 0)
+        PrintString(SCR_1_PLANE, 0, 0, 4,  "> ");
     else
-    {
-        PrintString(SCR_1_PLANE, 0, 1, 8, "> ");
-    }
+        PrintString(SCR_1_PLANE, 0, 0, 11, "> ");
 
-    /* Confirm */
+    /* Confirm team */
     if (pad_press & J_A)
     {
+        current_round = 0;
         current_level = 1;
         game_state = STATE_GAME;
-        game_init(selected_char, current_level);
+        game_init(get_p1_char(), get_vs_char(), current_level);
     }
 
-    /* Back */
     if (pad_press & J_B)
     {
         game_state = STATE_TITLE;
@@ -182,6 +213,8 @@ static void gameover_init(void)
 {
     PrintString(SCR_1_PLANE, 0, 4, 8, "GAME  OVER");
     PrintString(SCR_1_PLANE, 0, 3, 12, "A:RETRY B:QUIT");
+    chars_set_state(CHAR_HURT);
+    chars_set_vs_state(CHAR_WIN);
 }
 
 static void gameover_update(void)
@@ -189,9 +222,72 @@ static void gameover_update(void)
     if (pad_press & J_A)
     {
         game_state = STATE_GAME;
-        game_init(selected_char, current_level);
+        game_init(get_p1_char(), get_vs_char(), current_level);
     }
     if (pad_press & J_B)
+    {
+        game_state = STATE_TITLE;
+        title_init();
+    }
+}
+
+/* ============================================================
+ * Level clear — advance to next opponent
+ * ============================================================ */
+static u8 levelclear_timer;
+
+static void levelclear_init(void)
+{
+    levelclear_timer = 0;
+    hud_show_ko();
+    PrintString(SCR_1_PLANE, 0, 5, 8, "YOU  WIN!");
+    PrintString(SCR_1_PLANE, 0, 4, 10, "PRESS  A");
+    chars_set_state(CHAR_WIN);
+    chars_set_vs_state(CHAR_HURT);
+}
+
+static void levelclear_update(void)
+{
+    levelclear_timer++;
+
+    if (pad_press & J_A)
+    {
+        current_round++;
+        if (current_round >= 4)
+        {
+            /* Beat all 4 opponents — victory! */
+            game_state = STATE_WIN;
+            ClearScreen(SCR_1_PLANE);
+            PrintString(SCR_1_PLANE, 0, 3, 4, "CONGRATULATIONS!");
+            PrintString(SCR_1_PLANE, 0, 2, 7, "YOU ARE THE");
+            PrintString(SCR_1_PLANE, 0, 2, 9, "PUZZLE CHAMPION!");
+            PrintString(SCR_1_PLANE, 0, 3, 14, "PRESS A BUTTON");
+            frame_count = 0;
+        }
+        else
+        {
+            /* Next opponent */
+            current_level = current_round + 1;
+            game_state = STATE_GAME;
+            game_init(get_p1_char(), get_vs_char(), current_level);
+        }
+    }
+}
+
+/* ============================================================
+ * Victory screen
+ * ============================================================ */
+static void win_update(void)
+{
+    frame_count++;
+    if (frame_count >= 60) frame_count = 0;
+
+    if (frame_count == 0)
+        PrintString(SCR_1_PLANE, 0, 3, 14, "PRESS A BUTTON");
+    else if (frame_count == 30)
+        PrintString(SCR_1_PLANE, 0, 3, 14, "              ");
+
+    if (pad_press & J_A)
     {
         game_state = STATE_TITLE;
         title_init();
@@ -249,7 +345,12 @@ void main(void)
 
         case STATE_GAME:
             game_update(pad_press);
-            if (game_is_over())
+            if (game_is_level_clear())
+            {
+                game_state = STATE_LEVELCLEAR;
+                levelclear_init();
+            }
+            else if (game_is_over())
             {
                 game_state = STATE_GAMEOVER;
                 gameover_init();
@@ -267,14 +368,16 @@ void main(void)
 
         case STATE_GAMEOVER:
             gameover_update();
+            chars_update();
             break;
 
         case STATE_LEVELCLEAR:
-            /* TODO: transition to next level / wool taunt */
+            levelclear_update();
+            chars_update();
             break;
 
         case STATE_WIN:
-            /* TODO: victory screen */
+            win_update();
             break;
 
         default:

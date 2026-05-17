@@ -30,6 +30,7 @@ u8  player_char;
 
 static u8 phase;
 static u8 resolve_timer;
+static u8 level_cleared;
 
 /* Drop speed table per level */
 static const u8 speed_table[11] = {
@@ -39,16 +40,21 @@ static const u8 speed_table[11] = {
 /* ============================================================
  * Init
  * ============================================================ */
-void game_init(u8 character, u8 start_level)
+u8  vs_char;
+u8  vs_health;
+
+void game_init(u8 p1_character, u8 vs_character, u8 start_level)
 {
     u8 r;
     u8 c;
 
-    player_char = character;
+    player_char = p1_character;
+    vs_char = vs_character;
     level = start_level;
     score = 0;
     chain_count = 0;
     gems_cleared = 0;
+    vs_health = 100;
 
     /* Set target and speed from level */
     if (level > 10) level = 10;
@@ -58,6 +64,7 @@ void game_init(u8 character, u8 start_level)
     drop_timer = 0;
     phase = PHASE_SPAWN;
     resolve_timer = 0;
+    level_cleared = 0;
 
     /* Clear grid */
     grid_clear();
@@ -65,8 +72,12 @@ void game_init(u8 character, u8 start_level)
     /* Set up display */
     field_init();
     hud_init(level, player_char);
+    hud_set_names(player_char, vs_char);
+    hud_update_vs_health(vs_health);
+    hud_hide_ko();
     gems_init();
     chars_init(player_char);
+    chars_init_vs(vs_char);
 }
 
 /* ============================================================
@@ -130,31 +141,78 @@ void game_update(u8 pad_press)
         cleared = grid_check_crash();
         if (cleared > 0)
         {
+            u8 damage;
+
             chain_count++;
             score = score + (cleared * 10 * chain_count);
             gems_cleared = gems_cleared + cleared;
             hud_update_score(score);
             hud_show_chain(chain_count);
-            chars_set_state(CHAR_ATTACK);
+
+            /* Deal damage to VS: more chains = more damage */
+            damage = cleared * chain_count;
+            if (damage > vs_health)
+                vs_health = 0;
+            else
+                vs_health = vs_health - damage;
+            hud_update_vs_health(vs_health);
+
+            /* P1 attacks, VS gets hurt */
+            if (chain_count >= 3)
+            {
+                chars_set_state(CHAR_SPECIAL);
+                chars_set_vs_state(CHAR_HURT);
+            }
+            else
+            {
+                chars_set_state(CHAR_ATTACK);
+                chars_set_vs_state(CHAR_HURT);
+            }
+
+            /* Check if VS is KO'd */
+            if (vs_health == 0)
+            {
+                level_cleared = 1;
+                return;
+            }
 
             /* After clearing, apply gravity again */
             field_draw_grid();
-            resolve_timer = 8;  /* pause to show the clear */
+            resolve_timer = 8;
 
-            /* Check gravity, then re-resolve */
             phase = PHASE_LOCK;
             break;
         }
 
         /* No more crashes — check for power gem formation */
-        grid_check_power_gems();
+        if (grid_check_power_gems())
+        {
+            chars_set_state(CHAR_ATTACK);
+        }
         field_draw_grid();
+
+        /* Check if grid is getting dangerously high (VS taunts) */
+        {
+            u8 danger;
+            danger = 0;
+            if (grid[2][0] != GEM_EMPTY || grid[2][1] != GEM_EMPTY ||
+                grid[2][2] != GEM_EMPTY || grid[2][3] != GEM_EMPTY ||
+                grid[2][4] != GEM_EMPTY || grid[2][5] != GEM_EMPTY)
+            {
+                danger = 1;
+            }
+            if (danger)
+            {
+                chars_set_state(CHAR_HURT);
+                chars_set_vs_state(CHAR_ATTACK);
+            }
+        }
 
         /* Check level target */
         if (gems_cleared >= gems_target)
         {
-            /* Level clear — handled by main state machine */
-            /* TODO: signal level clear */
+            level_cleared = 1;
+            return;
         }
 
         /* Spawn next pair */
@@ -184,12 +242,16 @@ void game_update(u8 pad_press)
  * ============================================================ */
 u8 game_is_over(void)
 {
-    /* If the spawn position (row 0, columns 2-3) is occupied */
     if (grid[0][2] != GEM_EMPTY || grid[0][3] != GEM_EMPTY)
     {
         return 1;
     }
     return 0;
+}
+
+u8 game_is_level_clear(void)
+{
+    return level_cleared;
 }
 
 /* ============================================================
@@ -221,6 +283,7 @@ u8 grid_apply_gravity(void)
     moved = 0;
 
     /* Bottom-up scan: for each column, slide gems down */
+    /* Power gems (GEM_POWER_BIT set) are skipped — they stay as a unit */
     for (c = 0; c < GRID_COLS; c++)
     {
         u8 write_row;
@@ -232,6 +295,13 @@ u8 grid_apply_gravity(void)
             row = r - 1;
             if (grid[row][c] != GEM_EMPTY)
             {
+                /* Power gem tiles are anchored — don't move individually */
+                if (grid[row][c] & GEM_POWER_BIT)
+                {
+                    if (write_row > 0) write_row = row - 1;
+                    continue;
+                }
+
                 if (row != write_row)
                 {
                     grid[write_row][c] = grid[row][c];
