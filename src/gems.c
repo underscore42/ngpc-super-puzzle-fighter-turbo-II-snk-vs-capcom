@@ -38,7 +38,7 @@ static u8 rand_is_crash(void)
     /* ~1 in 12 chance of crash gem */
     rng_state = rng_state ^ (rng_state << 5);
     rng_state = rng_state ^ (rng_state >> 3);
-    return ((rng_state & 0x0F) == 0) ? 1 : 0;
+    return ((rng_state & 0x01) == 0) ? 1 : 0;
 }
 
 /* ============================================================
