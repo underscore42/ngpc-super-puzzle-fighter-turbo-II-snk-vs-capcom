@@ -111,27 +111,26 @@ void hud_show_chain(u8 ch)
 }
 
 /* ============================================================
- * Character names above sprites
- * P1 at tile (0, 9), VS at tile (16, 9) — just above y=80 fighters
+ * Character names above sprites — row 2 (above y=80 fighters)
+ * Health bar at row 3
  * ============================================================ */
-static const char * const char_short_names[8] = {
-    "SAK", "FEL", "MOR", "CHU",
-    "MAI", "YUR", "LEO", "ATH"
+static const char * const char_full_names[8] = {
+    "SAKURA  ", "FELICIA ", "MORRIGAN", "CHUN-LI ",
+    "MAI     ", "YURI    ", "LEONA   ", "ATHENA  "
 };
 
 void hud_set_names(u8 p1_char, u8 vs_char)
 {
-    /* P1 name — left side, above sprite */
+    /* P1 name — left side, tile row 2 */
     if (p1_char < 8)
-        PrintString(SCR_1_PLANE, PAL_HUD, 0, 9, char_short_names[p1_char]);
+        PrintString(SCR_1_PLANE, PAL_HUD, 0, 2, char_full_names[p1_char]);
     /* VS name — right side */
     if (vs_char < 8)
-        PrintString(SCR_1_PLANE, PAL_HUD, 17, 9, char_short_names[vs_char]);
+        PrintString(SCR_1_PLANE, PAL_HUD, 13, 2, char_full_names[vs_char]);
 }
 
 /* ============================================================
- * VS health bar — tile-based, 4 tiles wide at (16, 10)
- * Health: 0-100, bar shrinks as damage accumulates
+ * VS health bar — tile row 3, right side (13-19)
  * ============================================================ */
 static u8 vs_max_health;
 
@@ -140,16 +139,16 @@ void hud_update_vs_health(u8 health)
     u8 i;
     u8 filled;
 
-    /* 4 tiles wide, each represents 25 health */
-    filled = health / 25;
+    /* 5 tiles wide at row 3, each represents 20 health */
+    filled = health / 20;
     if (health > 0 && filled == 0) filled = 1;
 
-    for (i = 0; i < 4; i++)
+    for (i = 0; i < 5; i++)
     {
         if (i < filled)
-            PutTile(SCR_1_PLANE, PAL_FIRE, 16 + i, 10, TILE_HUD_METER);
+            PutTile(SCR_1_PLANE, PAL_FIRE, 14 + i, 3, TILE_HUD_METER);
         else
-            PutTile(SCR_1_PLANE, PAL_HUD, 16 + i, 10, TILE_HUD_METER_E);
+            PutTile(SCR_1_PLANE, PAL_HUD, 14 + i, 3, TILE_HUD_METER_E);
     }
 }
 

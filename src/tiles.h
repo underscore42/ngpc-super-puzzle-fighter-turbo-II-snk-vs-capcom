@@ -67,15 +67,19 @@
 #define SPAL_GEM4     4
 
 /* Arena background tiles (scroll plane 2) */
-/* 280 + 183 = 463 of 512 max */
 #define TILE_ARENA_BASE   280
 #define ARENA_TILE_COUNT  20
+
+/* Portrait tiles for team select (24x24 = 9 tiles, loaded temporarily) */
+#define TILE_PORTRAIT_BASE  300
+#define TILES_PER_PORTRAIT  9
 
 void tiles_install(void);
 void tiles_install_fighter(u8 char_id, u16 tile_offset);
 void tiles_install_fighter_frame(u8 char_id, u8 state, u8 frame, u16 tile_offset);
 void tiles_install_arena(void);
 void arena_draw(void);
+void tiles_install_portrait(u8 char_id, u16 tile_offset);
 
 /* State indices for animation lookup */
 #define ANIM_IDLE     0

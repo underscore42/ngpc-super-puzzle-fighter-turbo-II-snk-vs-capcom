@@ -69,7 +69,8 @@ void game_init(u8 p1_character, u8 vs_character, u8 start_level)
     /* Clear grid */
     grid_clear();
 
-    /* Set up display */
+    /* Set up display — restore all palettes (select screen may have changed them) */
+    hud_install_palettes();
     field_init();
     hud_init(level, player_char);
     hud_set_names(player_char, vs_char);
