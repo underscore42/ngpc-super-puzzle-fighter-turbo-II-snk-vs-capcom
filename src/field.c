@@ -13,12 +13,33 @@
  * ============================================================ */
 void field_init(void)
 {
+    u8 x;
+    u8 y;
+
     ClearScreen(SCR_1_PLANE);
     ClearScreen(SCR_2_PLANE);
 
-    /* Install and draw the Japan Arena background on scroll plane 2 */
-    tiles_install_arena();
-    arena_draw();
+    /* Light blue background everywhere */
+    SetBackgroundColour(RGB(4, 6, 12));
+
+    /* Light band on scroll plane 1 behind fighters (rows 8-15) */
+    /* Palette 7 (unused on scroll plane): light blue-white */
+    SetPalette(SCR_1_PLANE, 7, RGB(12,13,15), RGB(12,13,15), RGB(12,13,15), RGB(12,13,15));
+    {
+        for (y = 8; y <= 15; y++)
+        {
+            for (x = 0; x < 6; x++)
+            {
+                /* Left side (P1 fighter area) */
+                PutTile(SCR_1_PLANE, 7, x, y, 0);
+            }
+            for (x = 13; x < 20; x++)
+            {
+                /* Right side (VS fighter area) */
+                PutTile(SCR_1_PLANE, 7, x, y, 0);
+            }
+        }
+    }
 
     field_draw_border();
     field_draw_grid();

@@ -119,27 +119,57 @@ static const char * const char_full_names[8] = {
     "MAI     ", "YURI    ", "LEONA   ", "ATHENA  "
 };
 
+/* Right-justified name positions for each character */
+static const u8 char_name_x[8] = {
+    12, 12, 12, 12,   /* Capcom: SAKURA(12), FELICIA(12), MORRIGAN(12), CHUN-LI(12) */
+    15, 16, 15, 14    /* SNK: MAI(15), YURI(16), LEONA(15), ATHENA(14) */
+};
+
 void hud_set_names(u8 p1_char, u8 vs_char)
 {
     /* P1 name — left side, tile row 2 */
     if (p1_char < 8)
         PrintString(SCR_1_PLANE, PAL_HUD, 0, 2, char_full_names[p1_char]);
-    /* VS name — right side */
+    /* VS name — right-justified at row 2 */
     if (vs_char < 8)
-        PrintString(SCR_1_PLANE, PAL_HUD, 13, 2, char_full_names[vs_char]);
+    {
+        /* Clear the area first */
+        PrintString(SCR_1_PLANE, PAL_HUD, 12, 2, "        ");
+        PrintString(SCR_1_PLANE, PAL_HUD, char_name_x[vs_char], 2, char_full_names[vs_char]);
+    }
+
+    /* Initial health bars for both */
+    hud_update_vs_health(100);
+    hud_update_p1_health(100);
 }
 
 /* ============================================================
- * VS health bar — tile row 3, right side (13-19)
+ * Health bars — P1 at left (0-4, row 3), VS at right (14-18, row 3)
  * ============================================================ */
 static u8 vs_max_health;
+
+void hud_update_p1_health(u8 health)
+{
+    u8 i;
+    u8 filled;
+
+    filled = health / 20;
+    if (health > 0 && filled == 0) filled = 1;
+
+    for (i = 0; i < 5; i++)
+    {
+        if (i < filled)
+            PutTile(SCR_1_PLANE, PAL_WIND, i, 3, TILE_HUD_METER);
+        else
+            PutTile(SCR_1_PLANE, PAL_HUD, i, 3, TILE_HUD_METER_E);
+    }
+}
 
 void hud_update_vs_health(u8 health)
 {
     u8 i;
     u8 filled;
 
-    /* 5 tiles wide at row 3, each represents 20 health */
     filled = health / 20;
     if (health > 0 && filled == 0) filled = 1;
 

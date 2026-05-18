@@ -67,46 +67,32 @@ static void title_init(void)
 
     ClearScreen(SCR_1_PLANE);
     ClearScreen(SCR_2_PLANE);
+    SetBackgroundColour(RGB(3, 5, 10));
 
-    /* Dark blue gradient background */
-    /* Override arena palettes with deeper blue tones */
-    SetPalette(SCR_2_PLANE, 0, RGB(0,0,0), RGB(0,1,4), RGB(0,0,3), RGB(0,1,5));
-    SetPalette(SCR_2_PLANE, 1, RGB(0,0,0), RGB(1,0,2), RGB(0,0,1), RGB(1,0,1));
-    tiles_install_arena();
-    arena_draw();
+    /* Clear all sprites */
+    for (i = 0; i < 64; i++) UnsetSprite(i);
 
     /* Title text palettes */
-    /* Gold for SUPER */
-    SetPalette(SCR_1_PLANE, 1, 0,
-        RGB(15, 14, 4), RGB(12, 10, 2), RGB(8, 6, 0));
-    /* Hot pink for PUZZLE FIGHTER */
-    SetPalette(SCR_1_PLANE, 2, 0,
-        RGB(15, 4, 8), RGB(12, 2, 5), RGB(8, 0, 3));
-    /* Cyan for SNK VS CAPCOM */
-    SetPalette(SCR_1_PLANE, 3, 0,
-        RGB(4, 14, 15), RGB(2, 10, 12), RGB(0, 6, 8));
-    /* White */
     SetPalette(SCR_1_PLANE, 0, 0,
         RGB(15, 15, 15), RGB(10, 10, 10), RGB(6, 6, 6));
+    SetPalette(SCR_1_PLANE, 1, 0,
+        RGB(15, 14, 4), RGB(12, 10, 2), RGB(8, 6, 0));
+    SetPalette(SCR_1_PLANE, 2, 0,
+        RGB(15, 4, 8), RGB(12, 2, 5), RGB(8, 0, 3));
+    SetPalette(SCR_1_PLANE, 3, 0,
+        RGB(4, 14, 15), RGB(2, 10, 12), RGB(0, 6, 8));
 
-    /* Title layout — centred */
+    /* Title layout */
     PrintString(SCR_1_PLANE, 1, 6, 3, "SUPER");
-
     PrintString(SCR_1_PLANE, 2, 1, 5, "PUZZLE  FIGHTER");
-
     PrintString(SCR_1_PLANE, 3, 1, 8, "SNK");
     PrintString(SCR_1_PLANE, 1, 6, 8, "VS");
     PrintString(SCR_1_PLANE, 3, 11, 8, "CAPCOM");
 
-    /* Menu options */
     PrintString(SCR_1_PLANE, 0, 4, 12, "A:  START");
     PrintString(SCR_1_PLANE, 0, 4, 14, "B:  SCORES");
-
-    /* Blinking prompt */
     PrintString(SCR_1_PLANE, 0, 2, 17, "PRESS  A  OR  B");
-
-    /* Version */
-    PrintString(SCR_1_PLANE, 0, 8, 18, "V0.4");
+    PrintString(SCR_1_PLANE, 0, 8, 18, "V0.5");
 
     frame_count = 0;
 }
@@ -168,7 +154,7 @@ static u8 get_vs_char(void)
 static void charsel_hide_sprites(void)
 {
     u8 i;
-    for (i = 0; i < 48; i++)
+    for (i = 0; i < 64; i++)
     {
         UnsetSprite(i);
     }
@@ -185,8 +171,10 @@ static void charsel_show_team_sprites(void)
     u8 px;
     u8 py;
 
-    /* Show Capcom team: 4 fighters on left side */
-    /* Start at sprite 8 to avoid reserved sprites 0-7 */
+    /* Each fighter uses only 4 sprites (middle 2x2 = core body) */
+    /* 8 fighters × 4 = 32 sprites, starting at sprite 8 = sprites 8-39 */
+
+    /* Capcom team: left side */
     SetPalette(SPRITE_PLANE, SPAL_P1, 0,
         RGB(15,15,15), RGB(6,6,12), RGB(3,3,6));
 
@@ -196,8 +184,92 @@ static void charsel_show_team_sprites(void)
         char_id = capcom_team[i];
         tiles_install_fighter(char_id, TILE_FIGHTER_BASE + (i * TILES_PER_FIGHTER));
 
-        px = (i % 2) * 28 + 4;
-        py = (i / 2) * 36 + 32;
+        px = (i % 2) * 32 + 4;
+        py = (i / 2) * 36 + 36;
+
+        /* Show only tile rows 1-2, cols 0-1 (the body center) */
+        for (ty = 1; ty <= 2; ty++)
+        {
+            for (tx = 0; tx < 2; tx++)
+            {
+                idx = ty * CHAR_TILES_W + tx;
+                SetSprite(spr,
+                    TILE_FIGHTER_BASE + (i * TILES_PER_FIGHTER) + idx,
+                    0, px + tx * 8, py + (ty - 1) * 8, SPAL_P1);
+                SpriteControl(spr, SPR_FRONT, 0);
+                spr++;
+            }
+        }
+    }
+
+    /* SNK team: right side */
+    SetPalette(SPRITE_PLANE, SPAL_VS, 0,
+        RGB(15,15,15), RGB(12,6,6), RGB(6,3,3));
+
+    for (i = 0; i < 4; i++)
+    {
+        char_id = snk_team[i];
+        tiles_install_fighter(char_id, TILE_FIGHTER_BASE + ((i + 4) * TILES_PER_FIGHTER));
+
+        px = (i % 2) * 32 + 100;
+        py = (i / 2) * 36 + 36;
+
+        for (ty = 1; ty <= 2; ty++)
+        {
+            for (tx = 0; tx < 2; tx++)
+            {
+                idx = ty * CHAR_TILES_W + tx;
+                SetSprite(spr,
+                    TILE_FIGHTER_BASE + ((i + 4) * TILES_PER_FIGHTER) + idx,
+                    0, px + tx * 8, py + (ty - 1) * 8, SPAL_VS);
+                SpriteControl(spr, SPR_FRONT, 0);
+                spr++;
+            }
+        }
+    }
+}
+
+static void charsel_show_team(u8 team)
+{
+    u8 i;
+    u8 spr;
+    u8 tx;
+    u8 ty;
+    u8 idx;
+    u8 char_id;
+    u8 px;
+    u8 py;
+    const u8 *team_list;
+    u8 pal;
+
+    /* Clear all sprites first */
+    for (i = 0; i < 64; i++) UnsetSprite(i);
+
+    team_list = (team == 0) ? capcom_team : snk_team;
+    pal = (team == 0) ? SPAL_P1 : SPAL_VS;
+
+    /* Set palette for the team */
+    if (team == 0)
+    {
+        SetPalette(SPRITE_PLANE, pal, 0,
+            RGB(15,15,15), RGB(7,7,14), RGB(3,3,8));
+    }
+    else
+    {
+        SetPalette(SPRITE_PLANE, pal, 0,
+            RGB(15,15,15), RGB(14,7,7), RGB(8,3,3));
+    }
+
+    /* Show 4 fighters across the screen, full size */
+    /* 4 fighters at x = 4, 44, 84, 124 (spaced 40px apart) */
+    spr = 0;
+    for (i = 0; i < 4; i++)
+    {
+        char_id = team_list[i];
+        tiles_install_fighter(char_id, TILE_FIGHTER_BASE + (i * TILES_PER_FIGHTER));
+
+        px = i * 40 + 4;
+        py = 48;
 
         for (ty = 0; ty < CHAR_TILES_H; ty++)
         {
@@ -208,37 +280,7 @@ static void charsel_show_team_sprites(void)
                 {
                     SetSprite(spr,
                         TILE_FIGHTER_BASE + (i * TILES_PER_FIGHTER) + idx,
-                        0, px + tx * 8, py + ty * 8, SPAL_P1);
-                    SpriteControl(spr, SPR_FRONT, 0);
-                    spr++;
-                }
-            }
-        }
-    }
-
-    /* Show SNK team: right side */
-    /* VRAM offsets: 304, 316, 328, 340 */
-    SetPalette(SPRITE_PLANE, SPAL_VS, 0,
-        RGB(15,15,15), RGB(12,6,6), RGB(6,3,3));
-
-    for (i = 0; i < 4; i++)
-    {
-        char_id = snk_team[i];
-        tiles_install_fighter(char_id, TILE_FIGHTER_BASE + ((i + 4) * TILES_PER_FIGHTER));
-
-        px = (i % 2) * 28 + 104;
-        py = (i / 2) * 36 + 32;
-
-        for (ty = 0; ty < CHAR_TILES_H; ty++)
-        {
-            for (tx = 0; tx < CHAR_TILES_W; tx++)
-            {
-                idx = ty * CHAR_TILES_W + tx;
-                if (fighter_tile_used[char_id][idx])
-                {
-                    SetSprite(spr,
-                        TILE_FIGHTER_BASE + ((i + 4) * TILES_PER_FIGHTER) + idx,
-                        0, px + tx * 8, py + ty * 8, SPAL_VS);
+                        0, px + tx * 8, py + ty * 8, pal);
                     SpriteControl(spr, SPR_FRONT, 0);
                     spr++;
                 }
@@ -250,70 +292,102 @@ static void charsel_show_team_sprites(void)
 static void charsel_init(void)
 {
     ClearScreen(SCR_1_PLANE);
+    ClearScreen(SCR_2_PLANE);
+    SetBackgroundColour(RGB(4, 6, 12));
 
-    /* Blue gradient background */
-    SetPalette(SCR_2_PLANE, 0, RGB(0,0,0), RGB(1,2,5), RGB(0,1,4), RGB(1,2,6));
-    SetPalette(SCR_2_PLANE, 1, RGB(0,0,0), RGB(1,1,3), RGB(0,0,2), RGB(1,0,2));
-    tiles_install_arena();
-    arena_draw();
+    /* Light band behind fighters on scroll plane 1 */
+    {
+        u8 x;
+        u8 y;
+        SetPalette(SCR_1_PLANE, 7, RGB(12,13,15), RGB(12,13,15), RGB(12,13,15), RGB(12,13,15));
+        for (y = 4; y <= 13; y++)
+        {
+            for (x = 0; x < 20; x++)
+            {
+                PutTile(SCR_1_PLANE, 7, x, y, 0);
+            }
+        }
+    }
 
-    /* Palettes */
+    /* Text palettes */
+    SetPalette(SCR_1_PLANE, 0, 0,
+        RGB(15, 15, 15), RGB(10, 10, 10), RGB(6, 6, 6));
     SetPalette(SCR_1_PLANE, 1, 0,
         RGB(15, 14, 4), RGB(12, 10, 2), RGB(8, 6, 0));
-    SetPalette(SCR_1_PLANE, 2, 0,
-        RGB(15, 6, 10), RGB(12, 3, 6), RGB(8, 1, 4));
     SetPalette(SCR_1_PLANE, 3, 0,
         RGB(4, 14, 15), RGB(2, 10, 12), RGB(0, 6, 8));
+    SetPalette(SCR_1_PLANE, 2, 0,
+        RGB(15, 4, 8), RGB(12, 2, 5), RGB(8, 0, 3));
 
     /* Header */
     PrintString(SCR_1_PLANE, 1, 2, 0, "SELECT  YOUR");
     PrintString(SCR_1_PLANE, 1, 5, 1, "TEAM!");
 
-    /* Team labels */
-    PrintString(SCR_1_PLANE, 3, 1, 3, "CAPCOM");
-    PrintString(SCR_1_PLANE, 2, 15, 3, "SNK");
+    /* Team label — changes with selection */
+    PrintString(SCR_1_PLANE, 3, 5, 3, "CAPCOM");
+
+    /* Character names under sprites */
+    PrintString(SCR_1_PLANE, 0, 0, 14, "SAKURA FELICIA");
+    PrintString(SCR_1_PLANE, 0, 0, 15, "MORRIGN CHUNLI");
 
     /* VS in center */
-    PrintString(SCR_1_PLANE, 1, 9, 7, "VS");
-
-    /* Names under sprites */
-    PrintString(SCR_1_PLANE, 0, 0, 12, "SAK FEL");
-    PrintString(SCR_1_PLANE, 0, 0, 13, "MOR CHU");
-    PrintString(SCR_1_PLANE, 0, 13, 12, "MAI YUR");
-    PrintString(SCR_1_PLANE, 0, 13, 13, "LEO ATH");
+    PrintString(SCR_1_PLANE, 1, 9, 12, "VS");
 
     /* Controls */
-    PrintString(SCR_1_PLANE, 0, 1, 16, "L/R: TEAM");
-    PrintString(SCR_1_PLANE, 0, 1, 18, "A:OK  B:BACK");
+    PrintString(SCR_1_PLANE, 0, 1, 17, "L/R: TEAM");
+    PrintString(SCR_1_PLANE, 0, 12, 17, "A:OK");
+    PrintString(SCR_1_PLANE, 0, 1, 18, "B:BACK");
 
     selected_team = 0;
 
-    /* Show fighter sprites */
-    hud_install_palettes();
-    charsel_show_team_sprites();
-
-    /* Initial cursor */
-    PrintString(SCR_1_PLANE, 1, 9, 5, ">>");
-    PrintString(SCR_1_PLANE, 0, 9, 9, "  ");
+    /* Show Capcom team full sprites */
+    charsel_show_team(0);
 }
 
 static void charsel_update(void)
 {
-    if (pad_press & J_UP)    selected_team = 0;
-    if (pad_press & J_DOWN)  selected_team = 1;
-    if (pad_press & J_LEFT)  selected_team = 0;
-    if (pad_press & J_RIGHT) selected_team = 1;
+    u8 changed;
+    changed = 0;
 
-    /* Cursor arrows */
-    if (selected_team == 0)
+    if ((pad_press & J_LEFT) && selected_team != 0)
     {
-        PrintString(SCR_1_PLANE, 1, 9, 5, ">>");
-        PrintString(SCR_1_PLANE, 0, 9, 9, "  ");
+        selected_team = 0;
+        changed = 1;
     }
-    else
+    if ((pad_press & J_RIGHT) && selected_team != 1)
     {
-        PrintString(SCR_1_PLANE, 0, 9, 5, "  ");
-        PrintString(SCR_1_PLANE, 1, 9, 9, ">>");
+        selected_team = 1;
+        changed = 1;
+    }
+    if ((pad_press & J_UP) && selected_team != 0)
+    {
+        selected_team = 0;
+        changed = 1;
+    }
+    if ((pad_press & J_DOWN) && selected_team != 1)
+    {
+        selected_team = 1;
+        changed = 1;
+    }
+
+    if (changed)
+    {
+        /* Swap displayed team */
+        charsel_show_team(selected_team);
+
+        /* Update team label and names */
+        if (selected_team == 0)
+        {
+            PrintString(SCR_1_PLANE, 3, 5, 3, "CAPCOM");
+            PrintString(SCR_1_PLANE, 0, 0, 14, "SAKURA FELICIA");
+            PrintString(SCR_1_PLANE, 0, 0, 15, "MORRIGN CHUNLI");
+        }
+        else
+        {
+            PrintString(SCR_1_PLANE, 2, 7, 3, "SNK   ");
+            PrintString(SCR_1_PLANE, 0, 0, 14, "MAI    YURI   ");
+            PrintString(SCR_1_PLANE, 0, 0, 15, "LEONA  ATHENA ");
+        }
     }
 
     /* Confirm team */
@@ -519,12 +593,10 @@ void main(void)
 
         case STATE_GAMEOVER:
             gameover_update();
-            chars_update();
             break;
 
         case STATE_LEVELCLEAR:
             levelclear_update();
-            chars_update();
             break;
 
         case STATE_WIN:

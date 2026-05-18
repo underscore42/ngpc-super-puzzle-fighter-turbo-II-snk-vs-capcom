@@ -69,7 +69,8 @@ void game_init(u8 p1_character, u8 vs_character, u8 start_level)
     /* Clear grid */
     grid_clear();
 
-    /* Set up display — restore all palettes (select screen may have changed them) */
+    /* Set up display — restore all palettes and light blue background */
+    SetBackgroundColour(RGB(4, 6, 12));
     hud_install_palettes();
     field_init();
     hud_init(level, player_char);

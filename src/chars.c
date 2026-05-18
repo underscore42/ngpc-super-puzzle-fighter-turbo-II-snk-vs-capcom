@@ -229,7 +229,7 @@ static void animate_fighter(u8 char_id, u16 tile_offset,
 
     case CHAR_HURT:
         new_frame = (*timer / 16) % max_frames;
-        *bob = (*timer & 0x02) ? 3 : 0;
+        *bob = (*timer & 0x04) ? 1 : 0;  /* gentle 1px shake */
         if (*timer > 40)
         {
             *state = CHAR_IDLE;
@@ -242,7 +242,7 @@ static void animate_fighter(u8 char_id, u16 tile_offset,
     case CHAR_SPECIAL:
         new_frame = (*timer / 10) % max_frames;
         if (*timer < 8) *bob = 0;
-        else if (*timer < 16) *bob = 3;
+        else if (*timer < 16) *bob = 2;
         else if (*timer < 24) *bob = 0;
         else *bob = (*timer & 0x04) ? 1 : 0;
         if (*timer > (u8)(max_frames * 10 + 16))
@@ -256,7 +256,7 @@ static void animate_fighter(u8 char_id, u16 tile_offset,
 
     case CHAR_WIN:
         new_frame = (*timer / 20) % max_frames;
-        if ((*timer % 40) < 20) *bob = 0; else *bob = 2;
+        if ((*timer % 40) < 20) *bob = 0; else *bob = 1;  /* gentle 1px bob */
         if (*timer >= (u8)(max_frames * 20)) *timer = 0;
         break;
 
