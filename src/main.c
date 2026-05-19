@@ -53,6 +53,13 @@ static void win_update(void);
 /* ============================================================
  * Title screen — dark blue gradient, styled text
  * ============================================================ */
+
+/* Konami code: UP UP DOWN DOWN LEFT RIGHT LEFT RIGHT B A */
+static const u8 konami_code[10] = {
+    J_UP, J_UP, J_DOWN, J_DOWN, J_LEFT, J_RIGHT, J_LEFT, J_RIGHT, J_B, J_A
+};
+static u8 konami_pos;
+
 static void title_init(void)
 {
     u8 i;
@@ -78,8 +85,8 @@ static void title_init(void)
     /* Pal 5: pink+dark mix */
     SetPalette(SCR_1_PLANE, 5, 0, RGB(14,3,10), RGB(5,2,4), RGB(9,1,4));
 
-    /* Pal 6: white for menu text */
-    SetPalette(SCR_1_PLANE, 6, 0, RGB(15,15,15), RGB(10,10,12), RGB(6,6,8));
+    /* Pal 6: dark text for menu (readable against light blue bg) */
+    SetPalette(SCR_1_PLANE, 6, 0, RGB(2,2,4), RGB(4,4,6), RGB(8,8,10));
 
     /* Install and draw the title graphic */
     tiles_install_title();
@@ -93,6 +100,7 @@ static void title_init(void)
     PrintString(SCR_1_PLANE, 6, 2, 18, "PRESS  A  OR  B");
 
     frame_count = 0;
+    konami_pos = 0;
 }
 
 static void title_update(void)
@@ -107,6 +115,29 @@ static void title_update(void)
     {
         PrintString(SCR_1_PLANE, 6, 2, 18, "PRESS  A  OR  B");
         frame_count = 0;
+    }
+
+    /* Konami code check */
+    if (pad_press)
+    {
+        if (pad_press & konami_code[konami_pos])
+        {
+            konami_pos++;
+            if (konami_pos >= 10)
+            {
+                /* Unlocked! */
+                save_set_team_cleared(0);
+                save_set_team_cleared(1);
+                konami_pos = 0;
+                PrintString(SCR_1_PLANE, 6, 2, 18, "SECRET UNLOCKED!");
+                frame_count = 0;
+            }
+        }
+        else if (!(pad_press & J_A))
+        {
+            /* Wrong button (but don't reset on A since it also starts game) */
+            konami_pos = 0;
+        }
     }
 
     if (pad_press & J_A)

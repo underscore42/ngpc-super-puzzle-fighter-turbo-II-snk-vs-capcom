@@ -12,7 +12,6 @@
  * State
  * ============================================================ */
 u8 grid[GRID_ROWS][GRID_COLS];
-u8 gem_colour_count;
 
 u16 score;
 u8  level;
@@ -33,22 +32,29 @@ static u8 phase;
 static u8 resolve_timer;
 static u8 level_cleared;
 
-/* Drop speed table per level (frames per row drop) */
+/* Drop speed table per level (frames per row drop) — gentler curve */
 static const u8 speed_table[11] = {
-    40, 36, 30, 26, 22, 18, 15, 13, 11, 9, 7
+    40, 38, 36, 34, 30, 26, 22, 18, 15, 12, 10
 };
 
 /* Number of gem colours per level (3 at start, 4 from level 3) */
 static const u8 gem_colours_table[11] = {
-    3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4
+    3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4
 };
 
-/* CPU attack interval (frames between garbage attacks, lower = harder) */
+/* CPU garbage attack count per event (0 = no attacks that level) */
+static const u8 cpu_garbage_count[11] = {
+    0, 0, 1, 1, 1, 1, 2, 2, 2, 3, 3
+};
+
+/* CPU attack interval (frames between garbage attacks — higher = easier) */
+/* ~60fps: 255=~4sec, 200=~3sec, 180=~3sec */
 static const u8 cpu_attack_table[11] = {
-    0, 0, 200, 180, 160, 140, 120, 100, 80, 60, 50
+    0, 0, 0, 255, 240, 220, 200, 180, 160, 140, 120
 };
 
 static u8 cpu_attack_timer;
+u8 gem_colour_count;
 
 /* ============================================================
  * Init
@@ -260,8 +266,7 @@ void game_update(u8 pad_press)
         if (cpu_attack_timer >= cpu_attack_table[level])
         {
             cpu_attack_timer = 0;
-            /* Add 1 garbage row to player field */
-            grid_add_garbage(1);
+            grid_add_garbage(cpu_garbage_count[level]);
             field_draw_grid();
             chars_set_vs_state(CHAR_ATTACK);
             chars_set_state(CHAR_HURT);
@@ -468,18 +473,40 @@ u8 grid_check_crash(void)
             /* Also remove the crash gem itself */
             grid[r][c] = GEM_EMPTY;
 
-            /* Also free adjacent garbage */
-            if (r > 0 && (grid[r-1][c] & GEM_COLOUR_MASK) == GEM_GARBAGE)
-                grid[r-1][c] = GEM_EMPTY;
-            if (r < GRID_ROWS - 1 && (grid[r+1][c] & GEM_COLOUR_MASK) == GEM_GARBAGE)
-                grid[r+1][c] = GEM_EMPTY;
-            if (c > 0 && (grid[r][c-1] & GEM_COLOUR_MASK) == GEM_GARBAGE)
-                grid[r][c-1] = GEM_EMPTY;
-            if (c < GRID_COLS - 1 && (grid[r][c+1] & GEM_COLOUR_MASK) == GEM_GARBAGE)
-                grid[r][c+1] = GEM_EMPTY;
-
             total_cleared = total_cleared + (u8)fill_count + 1;
         }
+    }
+
+    /* Second pass: clear all garbage adjacent to any empty cell that was just cleared */
+    /* (Garbage breaks when anything next to it is destroyed) */
+    if (total_cleared > 0)
+    {
+        u8 gr;
+        u8 gc;
+        u8 found;
+
+        /* Repeat until no more garbage is freed (chain reaction) */
+        do
+        {
+            found = 0;
+            for (gr = 0; gr < GRID_ROWS; gr++)
+            {
+                for (gc = 0; gc < GRID_COLS; gc++)
+                {
+                    if ((grid[gr][gc] & GEM_COLOUR_MASK) != GEM_GARBAGE) continue;
+                    /* Check if any neighbour is empty */
+                    if ((gr > 0 && grid[gr-1][gc] == GEM_EMPTY) ||
+                        (gr < GRID_ROWS-1 && grid[gr+1][gc] == GEM_EMPTY) ||
+                        (gc > 0 && grid[gr][gc-1] == GEM_EMPTY) ||
+                        (gc < GRID_COLS-1 && grid[gr][gc+1] == GEM_EMPTY))
+                    {
+                        grid[gr][gc] = GEM_EMPTY;
+                        total_cleared++;
+                        found = 1;
+                    }
+                }
+            }
+        } while (found);
     }
 
     return total_cleared;
