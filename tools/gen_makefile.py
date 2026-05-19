@@ -9,9 +9,9 @@ content = """\
 # Matches asteroids-neo build pattern exactly
 -include toolchain.mk
 # Project
-TARGET  = cotton
+TARGET  = spft2svc
 ROM     = bin/$(TARGET).ngp
-LCF     = lcf/cotton.lcf
+LCF     = lcf/spft2svc.lcf
 SYSLIB  = lib/system.lib
 # Sources: common/ + src/
 COMMON_SRCS = $(wildcard common/*.c)

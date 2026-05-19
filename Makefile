@@ -4,9 +4,9 @@
 -include toolchain.mk
 
 # Project
-TARGET  = cotton_n_silk
+TARGET  = spft2svc
 ROM     = bin/$(TARGET).ngp
-LCF     = lcf/cotton_n_silk.lcf
+LCF     = lcf/spft2svc.lcf
 SYSLIB  = lib/system.lib
 
 # Sources: common/ + src/
