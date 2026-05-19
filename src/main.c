@@ -52,47 +52,44 @@ static void win_update(void);
 /* ============================================================
  * Title screen — dark blue gradient, styled text
  * ============================================================ */
-static void title_draw_gradient(void)
-{
-    /* Draw a dark blue gradient on scroll plane 2 using the arena tiles */
-    /* Arena gradient already goes dark purple -> dark ground */
-    /* Just install and draw it */
-    tiles_install_arena();
-    arena_draw();
-}
-
 static void title_init(void)
 {
     u8 i;
 
     ClearScreen(SCR_1_PLANE);
     ClearScreen(SCR_2_PLANE);
-    SetBackgroundColour(RGB(3, 5, 10));
+    SetBackgroundColour(RGB(4, 6, 12));
 
     /* Clear all sprites */
     for (i = 0; i < 64; i++) UnsetSprite(i);
 
-    /* Title text palettes */
-    SetPalette(SCR_1_PLANE, 0, 0,
-        RGB(15, 15, 15), RGB(10, 10, 10), RGB(6, 6, 6));
-    SetPalette(SCR_1_PLANE, 1, 0,
-        RGB(15, 14, 4), RGB(12, 10, 2), RGB(8, 6, 0));
-    SetPalette(SCR_1_PLANE, 2, 0,
-        RGB(15, 4, 8), RGB(12, 2, 5), RGB(8, 0, 3));
-    SetPalette(SCR_1_PLANE, 3, 0,
-        RGB(4, 14, 15), RGB(2, 10, 12), RGB(0, 6, 8));
+    /* Title graphic palettes (6 palettes for the logo) */
+    /* Pal 0: pink main */
+    SetPalette(SCR_1_PLANE, 0, 0, RGB(14,3,10), RGB(9,1,4), RGB(14,11,12));
+    /* Pal 1: shadow/dark */
+    SetPalette(SCR_1_PLANE, 1, 0, RGB(5,2,4), RGB(6,4,8), RGB(9,1,4));
+    /* Pal 2: yellow/gold */
+    SetPalette(SCR_1_PLANE, 2, 0, RGB(14,14,6), RGB(7,7,3), RGB(15,13,3));
+    /* Pal 3: cyan/teal */
+    SetPalette(SCR_1_PLANE, 3, 0, RGB(4,13,15), RGB(1,8,10), RGB(9,8,0));
+    /* Pal 4: pink+yellow mix */
+    SetPalette(SCR_1_PLANE, 4, 0, RGB(14,3,10), RGB(14,14,6), RGB(14,11,12));
+    /* Pal 5: pink+dark mix */
+    SetPalette(SCR_1_PLANE, 5, 0, RGB(14,3,10), RGB(5,2,4), RGB(9,1,4));
 
-    /* Title layout */
-    PrintString(SCR_1_PLANE, 1, 6, 3, "SUPER");
-    PrintString(SCR_1_PLANE, 2, 1, 5, "PUZZLE  FIGHTER");
-    PrintString(SCR_1_PLANE, 3, 1, 8, "SNK");
-    PrintString(SCR_1_PLANE, 1, 6, 8, "VS");
-    PrintString(SCR_1_PLANE, 3, 11, 8, "CAPCOM");
+    /* Pal 6: white for menu text */
+    SetPalette(SCR_1_PLANE, 6, 0, RGB(15,15,15), RGB(10,10,12), RGB(6,6,8));
 
-    PrintString(SCR_1_PLANE, 0, 4, 12, "A:  START");
-    PrintString(SCR_1_PLANE, 0, 4, 14, "B:  SCORES");
-    PrintString(SCR_1_PLANE, 0, 2, 17, "PRESS  A  OR  B");
-    PrintString(SCR_1_PLANE, 0, 8, 18, "V0.5");
+    /* Install and draw the title graphic */
+    tiles_install_title();
+    title_draw();
+
+    /* Menu text below the graphic (rows 15-18) */
+    PrintString(SCR_1_PLANE, 6, 4, 15, "A:  START");
+    PrintString(SCR_1_PLANE, 6, 4, 16, "B:  SCORES");
+
+    /* Blinking prompt */
+    PrintString(SCR_1_PLANE, 6, 2, 18, "PRESS  A  OR  B");
 
     frame_count = 0;
 }
@@ -103,11 +100,11 @@ static void title_update(void)
     frame_count++;
     if (frame_count == 30)
     {
-        PrintString(SCR_1_PLANE, 0, 2, 17, "               ");
+        PrintString(SCR_1_PLANE, 6, 2, 18, "               ");
     }
     else if (frame_count >= 60)
     {
-        PrintString(SCR_1_PLANE, 0, 2, 17, "PRESS  A  OR  B");
+        PrintString(SCR_1_PLANE, 6, 2, 18, "PRESS  A  OR  B");
         frame_count = 0;
     }
 

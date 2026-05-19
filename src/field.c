@@ -13,30 +13,11 @@
  * ============================================================ */
 void field_init(void)
 {
-    u8 x;
-    u8 y;
-
     ClearScreen(SCR_1_PLANE);
     ClearScreen(SCR_2_PLANE);
 
-    /* Scroll plane 2 is in FRONT of plane 1 */
-    /* Fill plane 2 with blue, then overwrite band rows with light colour */
-    SetPalette(SCR_2_PLANE, 0, RGB(4,6,12), RGB(4,6,12), RGB(4,6,12), RGB(4,6,12));
-    SetPalette(SCR_2_PLANE, 1, RGB(12,13,15), RGB(12,13,15), RGB(12,13,15), RGB(12,13,15));
-    FillScreen(SCR_2_PLANE, 0, 0);
-    {
-        for (y = 8; y <= 15; y++)
-        {
-            for (x = 0; x < 6; x++)
-            {
-                PutTile(SCR_2_PLANE, 1, x, y, 0);
-            }
-            for (x = 13; x < 20; x++)
-            {
-                PutTile(SCR_2_PLANE, 1, x, y, 0);
-            }
-        }
-    }
+    /* Blue background — sprites have proper transparency now */
+    SetBackgroundColour(RGB(4, 6, 12));
 
     field_draw_border();
     field_draw_grid();
