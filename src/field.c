@@ -19,24 +19,21 @@ void field_init(void)
     ClearScreen(SCR_1_PLANE);
     ClearScreen(SCR_2_PLANE);
 
-    /* Light blue background everywhere */
-    SetBackgroundColour(RGB(4, 6, 12));
-
-    /* Light band on scroll plane 1 behind fighters (rows 8-15) */
-    /* Palette 7 (unused on scroll plane): light blue-white */
-    SetPalette(SCR_1_PLANE, 7, RGB(12,13,15), RGB(12,13,15), RGB(12,13,15), RGB(12,13,15));
+    /* Scroll plane 2 is in FRONT of plane 1 */
+    /* Fill plane 2 with blue, then overwrite band rows with light colour */
+    SetPalette(SCR_2_PLANE, 0, RGB(4,6,12), RGB(4,6,12), RGB(4,6,12), RGB(4,6,12));
+    SetPalette(SCR_2_PLANE, 1, RGB(12,13,15), RGB(12,13,15), RGB(12,13,15), RGB(12,13,15));
+    FillScreen(SCR_2_PLANE, 0, 0);
     {
         for (y = 8; y <= 15; y++)
         {
             for (x = 0; x < 6; x++)
             {
-                /* Left side (P1 fighter area) */
-                PutTile(SCR_1_PLANE, 7, x, y, 0);
+                PutTile(SCR_2_PLANE, 1, x, y, 0);
             }
             for (x = 13; x < 20; x++)
             {
-                /* Right side (VS fighter area) */
-                PutTile(SCR_1_PLANE, 7, x, y, 0);
+                PutTile(SCR_2_PLANE, 1, x, y, 0);
             }
         }
     }

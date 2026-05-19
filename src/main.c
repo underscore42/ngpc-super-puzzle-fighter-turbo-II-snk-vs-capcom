@@ -295,16 +295,18 @@ static void charsel_init(void)
     ClearScreen(SCR_2_PLANE);
     SetBackgroundColour(RGB(4, 6, 12));
 
-    /* Light band behind fighters on scroll plane 1 */
+    /* Band on scroll plane 2 (in front) */
     {
         u8 x;
         u8 y;
-        SetPalette(SCR_1_PLANE, 7, RGB(12,13,15), RGB(12,13,15), RGB(12,13,15), RGB(12,13,15));
+        SetPalette(SCR_2_PLANE, 0, RGB(4,6,12), RGB(4,6,12), RGB(4,6,12), RGB(4,6,12));
+        SetPalette(SCR_2_PLANE, 1, RGB(12,13,15), RGB(12,13,15), RGB(12,13,15), RGB(12,13,15));
+        FillScreen(SCR_2_PLANE, 0, 0);
         for (y = 4; y <= 13; y++)
         {
             for (x = 0; x < 20; x++)
             {
-                PutTile(SCR_1_PLANE, 7, x, y, 0);
+                PutTile(SCR_2_PLANE, 1, x, y, 0);
             }
         }
     }
