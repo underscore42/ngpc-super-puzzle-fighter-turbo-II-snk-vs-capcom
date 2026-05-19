@@ -12,6 +12,7 @@
  * State
  * ============================================================ */
 u8 grid[GRID_ROWS][GRID_COLS];
+u8 gem_colour_count;
 
 u16 score;
 u8  level;
@@ -32,10 +33,22 @@ static u8 phase;
 static u8 resolve_timer;
 static u8 level_cleared;
 
-/* Drop speed table per level */
+/* Drop speed table per level (frames per row drop) */
 static const u8 speed_table[11] = {
-    40, 40, 35, 30, 25, 20, 18, 15, 12, 10, 8
+    40, 36, 30, 26, 22, 18, 15, 13, 11, 9, 7
 };
+
+/* Number of gem colours per level (3 at start, 4 from level 3) */
+static const u8 gem_colours_table[11] = {
+    3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4
+};
+
+/* CPU attack interval (frames between garbage attacks, lower = harder) */
+static const u8 cpu_attack_table[11] = {
+    0, 0, 200, 180, 160, 140, 120, 100, 80, 60, 50
+};
+
+static u8 cpu_attack_timer;
 
 /* ============================================================
  * Init
@@ -60,6 +73,8 @@ void game_init(u8 p1_character, u8 vs_character, u8 start_level)
     if (level > 10) level = 10;
     drop_speed = speed_table[level];
     gems_target = 20 + (level * 10);
+    gem_colour_count = gem_colours_table[level];
+    cpu_attack_timer = 0;
 
     drop_timer = 0;
     phase = PHASE_SPAWN;
@@ -159,6 +174,9 @@ void game_update(u8 pad_press)
                 vs_health = vs_health - damage;
             hud_update_vs_health(vs_health);
 
+            /* Reset CPU attack timer — player earns breathing room */
+            cpu_attack_timer = 0;
+
             /* P1 attacks, VS gets hurt */
             if (chain_count >= 3)
             {
@@ -233,6 +251,21 @@ void game_update(u8 pad_press)
         field_draw_grid();
         hud_update_score(score);
         break;
+    }
+
+    /* CPU attack — periodically sends garbage to player */
+    if (cpu_attack_table[level] > 0)
+    {
+        cpu_attack_timer++;
+        if (cpu_attack_timer >= cpu_attack_table[level])
+        {
+            cpu_attack_timer = 0;
+            /* Add 1 garbage row to player field */
+            grid_add_garbage(1);
+            field_draw_grid();
+            chars_set_vs_state(CHAR_ATTACK);
+            chars_set_state(CHAR_HURT);
+        }
     }
 
     /* Update character animation every frame */
@@ -503,19 +536,29 @@ void grid_add_garbage(u8 count)
 {
     u8 c;
     u8 r;
-    u8 placed;
+    u8 i;
+    static u16 garb_rng = 0x1234;
 
-    placed = 0;
-    /* Add garbage to top rows */
-    for (r = 0; r < GRID_ROWS && placed < count; r++)
+    for (i = 0; i < count; i++)
     {
-        for (c = 0; c < GRID_COLS && placed < count; c++)
+        /* Shift everything up by 1 row */
+        for (r = 0; r < GRID_ROWS - 1; r++)
         {
-            if (grid[r][c] == GEM_EMPTY)
+            for (c = 0; c < GRID_COLS; c++)
             {
-                grid[r][c] = GEM_GARBAGE;
-                placed++;
+                grid[r][c] = grid[r + 1][c];
             }
         }
+
+        /* Fill bottom row with garbage, leaving 1-2 random gaps */
+        for (c = 0; c < GRID_COLS; c++)
+        {
+            grid[GRID_ROWS - 1][c] = GEM_GARBAGE;
+        }
+
+        /* Poke a hole so it's not impossible */
+        garb_rng = garb_rng ^ (garb_rng << 5);
+        garb_rng = garb_rng ^ (garb_rng >> 3);
+        grid[GRID_ROWS - 1][(u8)(garb_rng % GRID_COLS)] = GEM_EMPTY;
     }
 }

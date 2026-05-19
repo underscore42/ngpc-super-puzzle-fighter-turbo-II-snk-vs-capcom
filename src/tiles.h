@@ -39,11 +39,15 @@
 #define CHAR_YURI     5
 #define CHAR_LEONA    6
 #define CHAR_ATHENA   7
-#define CHAR_COUNT    8
+#define CHAR_COTTON   8
+#define CHAR_APPLI    9
+#define CHAR_WOOL     10
+#define CHAR_COUNT    11
 
 /* Team IDs */
 #define TEAM_CAPCOM   0
 #define TEAM_SNK      1
+#define TEAM_COTTON   2
 
 /* Character tile grid = 24x32 = 3x4 */
 #define CHAR_TILES_W   3
@@ -88,6 +92,9 @@ void title_draw(void);
 extern const u8 fighter_frame_count[8][5];
 
 /* Tile emptiness flags per character */
-extern const u8 fighter_tile_used[8][12];
+extern const u8 fighter_tile_used[11][12];
+
+/* Cotton team frame counts */
+extern const u8 cotton_frame_count[3][5];
 
 #endif

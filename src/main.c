@@ -13,6 +13,7 @@
 #include "wool.h"
 #include "hud.h"
 #include "sound.h"
+#include "save.h"
 #include "tiles.h"
 #include "save.h"
 
@@ -116,36 +117,44 @@ static void title_update(void)
 }
 
 /* ============================================================
- * Team select — Capcom vs SNK
+ * Team select — Capcom vs SNK (+ secret Cotton team)
  * ============================================================ */
-static u8 selected_team;    /* 0=Capcom, 1=SNK */
-static u8 current_round;    /* 0-3, which opponent */
+static u8 selected_team;    /* 0=Capcom, 1=SNK, 2=Cotton */
+static u8 current_round;    /* 0-3 (or 0-1 for Cotton) */
+static u8 max_rounds;       /* 4 for CvS, 2 for Cotton */
 
 /* Opponent order: if you pick Capcom, fight SNK team in order */
-static const u8 capcom_team[4] = { 0, 1, 2, 3 };   /* Sakura,Felicia,Morrigan,Chun-Li */
-static const u8 snk_team[4]    = { 4, 5, 6, 7 };   /* Mai,Yuri,Leona,Athena */
+static const u8 capcom_team[4] = { 0, 1, 2, 3 };
+static const u8 snk_team[4]    = { 4, 5, 6, 7 };
 
-static const char * const char_names[8] = {
+/* Cotton team: Cotton+Silk vs Wool, Appli+Needle vs Wool */
+static const u8 cotton_p1[2]   = { CHAR_COTTON, CHAR_APPLI };
+static const u8 cotton_vs[2]   = { CHAR_WOOL, CHAR_WOOL };
+
+static const char * const char_names[11] = {
     "SAKURA  ", "FELICIA ", "MORRIGAN", "CHUN-LI ",
-    "MAI     ", "YURI    ", "LEONA   ", "ATHENA  "
+    "MAI     ", "YURI    ", "LEONA   ", "ATHENA  ",
+    "COTTON  ", "APPLI   ", "WOOL    "
 };
 
 static u8 get_p1_char(void)
 {
-    /* P1 is first character of their team */
-    if (selected_team == 0)
-        return capcom_team[current_round < 4 ? 0 : current_round];
+    if (selected_team == 2)
+        return cotton_p1[current_round < 2 ? current_round : 0];
+    else if (selected_team == 0)
+        return capcom_team[0];
     else
-        return snk_team[current_round < 4 ? 0 : current_round];
+        return snk_team[0];
 }
 
 static u8 get_vs_char(void)
 {
-    /* VS is the opponent from the other team */
-    if (selected_team == 0)
-        return snk_team[current_round];
+    if (selected_team == 2)
+        return cotton_vs[current_round < 2 ? current_round : 0];
+    else if (selected_team == 0)
+        return snk_team[current_round < 4 ? current_round : 0];
     else
-        return capcom_team[current_round];
+        return capcom_team[current_round < 4 ? current_round : 0];
 }
 
 static void charsel_hide_sprites(void)
@@ -154,75 +163,6 @@ static void charsel_hide_sprites(void)
     for (i = 0; i < 64; i++)
     {
         UnsetSprite(i);
-    }
-}
-
-static void charsel_show_team_sprites(void)
-{
-    u8 i;
-    u8 spr;
-    u8 tx;
-    u8 ty;
-    u8 idx;
-    u8 char_id;
-    u8 px;
-    u8 py;
-
-    /* Each fighter uses only 4 sprites (middle 2x2 = core body) */
-    /* 8 fighters × 4 = 32 sprites, starting at sprite 8 = sprites 8-39 */
-
-    /* Capcom team: left side */
-    SetPalette(SPRITE_PLANE, SPAL_P1, 0,
-        RGB(15,15,15), RGB(6,6,12), RGB(3,3,6));
-
-    spr = 8;
-    for (i = 0; i < 4; i++)
-    {
-        char_id = capcom_team[i];
-        tiles_install_fighter(char_id, TILE_FIGHTER_BASE + (i * TILES_PER_FIGHTER));
-
-        px = (i % 2) * 32 + 4;
-        py = (i / 2) * 36 + 36;
-
-        /* Show only tile rows 1-2, cols 0-1 (the body center) */
-        for (ty = 1; ty <= 2; ty++)
-        {
-            for (tx = 0; tx < 2; tx++)
-            {
-                idx = ty * CHAR_TILES_W + tx;
-                SetSprite(spr,
-                    TILE_FIGHTER_BASE + (i * TILES_PER_FIGHTER) + idx,
-                    0, px + tx * 8, py + (ty - 1) * 8, SPAL_P1);
-                SpriteControl(spr, SPR_FRONT, 0);
-                spr++;
-            }
-        }
-    }
-
-    /* SNK team: right side */
-    SetPalette(SPRITE_PLANE, SPAL_VS, 0,
-        RGB(15,15,15), RGB(12,6,6), RGB(6,3,3));
-
-    for (i = 0; i < 4; i++)
-    {
-        char_id = snk_team[i];
-        tiles_install_fighter(char_id, TILE_FIGHTER_BASE + ((i + 4) * TILES_PER_FIGHTER));
-
-        px = (i % 2) * 32 + 100;
-        py = (i / 2) * 36 + 36;
-
-        for (ty = 1; ty <= 2; ty++)
-        {
-            for (tx = 0; tx < 2; tx++)
-            {
-                idx = ty * CHAR_TILES_W + tx;
-                SetSprite(spr,
-                    TILE_FIGHTER_BASE + ((i + 4) * TILES_PER_FIGHTER) + idx,
-                    0, px + tx * 8, py + (ty - 1) * 8, SPAL_VS);
-                SpriteControl(spr, SPR_FRONT, 0);
-                spr++;
-            }
-        }
     }
 }
 
@@ -238,34 +178,37 @@ static void charsel_show_team(u8 team)
     u8 py;
     const u8 *team_list;
     u8 pal;
+    u8 count;
 
-    /* Clear all sprites first */
     for (i = 0; i < 64; i++) UnsetSprite(i);
 
-    team_list = (team == 0) ? capcom_team : snk_team;
-    pal = (team == 0) ? SPAL_P1 : SPAL_VS;
-
-    /* Set palette for the team */
     if (team == 0)
     {
-        SetPalette(SPRITE_PLANE, pal, 0,
-            RGB(15,15,15), RGB(7,7,14), RGB(3,3,8));
+        team_list = capcom_team; count = 4; pal = SPAL_P1;
+        SetPalette(SPRITE_PLANE, pal, 0, RGB(15,15,15), RGB(7,7,14), RGB(3,3,8));
+    }
+    else if (team == 1)
+    {
+        team_list = snk_team; count = 4; pal = SPAL_VS;
+        SetPalette(SPRITE_PLANE, pal, 0, RGB(15,15,15), RGB(14,7,7), RGB(8,3,3));
     }
     else
     {
-        SetPalette(SPRITE_PLANE, pal, 0,
-            RGB(15,15,15), RGB(14,7,7), RGB(8,3,3));
+        team_list = cotton_p1; count = 2; pal = SPAL_P1;
+        SetPalette(SPRITE_PLANE, pal, 0, RGB(15,15,15), RGB(10,5,12), RGB(5,2,6));
+        SetPalette(SPRITE_PLANE, SPAL_VS, 0, RGB(15,15,15), RGB(12,4,6), RGB(6,2,3));
     }
 
-    /* Show 4 fighters across the screen, full size */
-    /* 4 fighters at x = 4, 44, 84, 124 (spaced 40px apart) */
     spr = 0;
-    for (i = 0; i < 4; i++)
+    for (i = 0; i < count; i++)
     {
         char_id = team_list[i];
         tiles_install_fighter(char_id, TILE_FIGHTER_BASE + (i * TILES_PER_FIGHTER));
 
-        px = i * 40 + 4;
+        if (count == 2)
+            px = i * 56 + 16;
+        else
+            px = i * 40 + 4;
         py = 48;
 
         for (ty = 0; ty < CHAR_TILES_H; ty++)
@@ -279,6 +222,27 @@ static void charsel_show_team(u8 team)
                         TILE_FIGHTER_BASE + (i * TILES_PER_FIGHTER) + idx,
                         0, px + tx * 8, py + ty * 8, pal);
                     SpriteControl(spr, SPR_FRONT, 0);
+                    spr++;
+                }
+            }
+        }
+    }
+
+    /* Show Wool on right for Cotton team */
+    if (team == 2)
+    {
+        tiles_install_fighter(CHAR_WOOL, TILE_FIGHTER_BASE + (2 * TILES_PER_FIGHTER));
+        for (ty = 0; ty < CHAR_TILES_H; ty++)
+        {
+            for (tx = 0; tx < CHAR_TILES_W; tx++)
+            {
+                idx = ty * CHAR_TILES_W + tx;
+                if (fighter_tile_used[CHAR_WOOL][idx])
+                {
+                    SetSprite(spr,
+                        TILE_FIGHTER_BASE + (2 * TILES_PER_FIGHTER) + idx,
+                        0, 120 + tx * 8, 48 + ty * 8, SPAL_VS);
+                    SpriteControl(spr, SPR_FRONT, SPR_HFLIP);
                     spr++;
                 }
             }
@@ -346,46 +310,58 @@ static void charsel_init(void)
 static void charsel_update(void)
 {
     u8 changed;
+    u8 max_team;
     changed = 0;
 
-    if ((pad_press & J_LEFT) && selected_team != 0)
+    max_team = save_is_cotton_unlocked() ? 2 : 1;
+
+    if ((pad_press & J_RIGHT) && selected_team < max_team)
     {
-        selected_team = 0;
+        selected_team++;
         changed = 1;
     }
-    if ((pad_press & J_RIGHT) && selected_team != 1)
+    if ((pad_press & J_LEFT) && selected_team > 0)
     {
-        selected_team = 1;
+        selected_team--;
         changed = 1;
     }
-    if ((pad_press & J_UP) && selected_team != 0)
+    if ((pad_press & J_DOWN) && selected_team < max_team)
     {
-        selected_team = 0;
+        selected_team++;
         changed = 1;
     }
-    if ((pad_press & J_DOWN) && selected_team != 1)
+    if ((pad_press & J_UP) && selected_team > 0)
     {
-        selected_team = 1;
+        selected_team--;
         changed = 1;
     }
 
     if (changed)
     {
-        /* Swap displayed team */
         charsel_show_team(selected_team);
 
         /* Update team label and names */
+        PrintString(SCR_1_PLANE, 0, 0, 3, "                    ");
+        PrintString(SCR_1_PLANE, 0, 0, 14, "                    ");
+        PrintString(SCR_1_PLANE, 0, 0, 15, "                    ");
+
         if (selected_team == 0)
         {
             PrintString(SCR_1_PLANE, 3, 5, 3, "CAPCOM");
             PrintString(SCR_1_PLANE, 0, 0, 14, "SAKURA FELICIA");
             PrintString(SCR_1_PLANE, 0, 0, 15, "MORRIGN CHUNLI");
         }
+        else if (selected_team == 1)
+        {
+            PrintString(SCR_1_PLANE, 2, 7, 3, "SNK");
+            PrintString(SCR_1_PLANE, 0, 0, 14, "MAI    YURI");
+            PrintString(SCR_1_PLANE, 0, 0, 15, "LEONA  ATHENA");
+        }
         else
         {
-            PrintString(SCR_1_PLANE, 2, 7, 3, "SNK   ");
-            PrintString(SCR_1_PLANE, 0, 0, 14, "MAI    YURI   ");
-            PrintString(SCR_1_PLANE, 0, 0, 15, "LEONA  ATHENA ");
+            PrintString(SCR_1_PLANE, 1, 3, 3, "COTTON & SILK");
+            PrintString(SCR_1_PLANE, 0, 1, 14, "COTTON   APPLI");
+            PrintString(SCR_1_PLANE, 0, 4, 15, "VS  WOOL");
         }
     }
 
@@ -395,6 +371,7 @@ static void charsel_update(void)
         charsel_hide_sprites();
         current_round = 0;
         current_level = 1;
+        max_rounds = (selected_team == 2) ? 2 : 4;
         game_state = STATE_GAME;
         game_init(get_p1_char(), get_vs_char(), current_level);
     }
@@ -477,15 +454,26 @@ static void levelclear_update(void)
     if (pad_press & J_A)
     {
         current_round++;
-        if (current_round >= 4)
+        if (current_round >= max_rounds)
         {
             /* Beat all 4 opponents — victory! */
+            save_set_team_cleared(selected_team);
+            save_set_highscore(score);
+
             game_state = STATE_WIN;
             ClearScreen(SCR_1_PLANE);
-            PrintString(SCR_1_PLANE, 0, 3, 4, "CONGRATULATIONS!");
-            PrintString(SCR_1_PLANE, 0, 2, 7, "YOU ARE THE");
-            PrintString(SCR_1_PLANE, 0, 2, 9, "PUZZLE CHAMPION!");
-            PrintString(SCR_1_PLANE, 0, 3, 14, "PRESS A BUTTON");
+            PrintString(SCR_1_PLANE, 0, 2, 3, "CONGRATULATIONS!");
+            PrintString(SCR_1_PLANE, 0, 2, 6, "YOU ARE THE");
+            PrintString(SCR_1_PLANE, 0, 2, 8, "PUZZLE CHAMPION!");
+
+            /* Check if secret team is now unlocked */
+            if (save_is_cotton_unlocked())
+            {
+                PrintString(SCR_1_PLANE, 0, 1, 11, "SECRET TEAM");
+                PrintString(SCR_1_PLANE, 0, 1, 12, "UNLOCKED!");
+            }
+
+            PrintString(SCR_1_PLANE, 0, 3, 16, "PRESS A BUTTON");
             frame_count = 0;
         }
         else
@@ -536,6 +524,9 @@ void main(void)
 
     /* Install custom tiles */
     tiles_install();
+
+    /* Load save data (high scores, unlock flags) */
+    save_init();
 
     /* Install palettes */
     hud_install_palettes();

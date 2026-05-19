@@ -36,6 +36,7 @@ extern u8  drop_timer;
 extern u8  player_char;
 extern u8  vs_char;
 extern u8  vs_health;
+extern u8  gem_colour_count;
 
 void game_init(u8 p1_character, u8 vs_character, u8 start_level);
 void game_update(u8 pad_press);

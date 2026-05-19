@@ -24,13 +24,14 @@ static u16 rng_state;
 
 static u8 rand_gem(void)
 {
-    /* LFSR-based RNG — returns 1..4 (GEM_FIRE..GEM_STAR) */
-    u8 bit;
+    /* LFSR-based RNG — returns 1..gem_colour_count */
+    u8 result;
     rng_state = rng_state ^ (rng_state << 7);
     rng_state = rng_state ^ (rng_state >> 9);
     rng_state = rng_state ^ (rng_state << 8);
-    bit = (u8)((rng_state & 0x03) + 1);
-    return bit;
+    /* Use modulo for correct range: 1 to gem_colour_count */
+    result = (u8)((rng_state % gem_colour_count) + 1);
+    return result;
 }
 
 static u8 rand_is_crash(void)
