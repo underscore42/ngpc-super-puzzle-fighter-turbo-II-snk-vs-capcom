@@ -11,7 +11,7 @@
  * Renders unsigned number at tile position using system font
  * System font: '0' = tile 48, '1' = tile 49, etc.
  * ============================================================ */
-static void put_number(u8 x, u8 y, u16 val, u8 digits)
+void put_number(u8 x, u8 y, u16 val, u8 digits)
 {
     u8 i;
     u8 d;

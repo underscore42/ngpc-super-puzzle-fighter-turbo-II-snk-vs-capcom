@@ -327,7 +327,7 @@ void gems_draw_sprites(void)
     SpriteControl(1, SPR_FRONT, 0);
 
     /* Next piece preview — sprites 2 and 3 */
-    /* Position below playfield: tile (GRID_X+1, 15) and (GRID_X+1, 16) */
+    /* Right side under VS health bar: pixel (17*8, 2*8) and (17*8, 3*8) */
     next_pal1 = next_gem1 & GEM_COLOUR_MASK;
     next_tile1 = TILE_GEM_NORMAL;
     if (next_gem1 & GEM_CRASH_BIT)
@@ -337,8 +337,8 @@ void gems_draw_sprites(void)
     next_pal2 = next_gem2 & GEM_COLOUR_MASK;
     next_tile2 = TILE_GEM_NORMAL;
 
-    SetSprite(2, next_tile1, 0, (GRID_X + 1) * 8, 15 * 8, next_pal1);
+    SetSprite(2, next_tile1, 0, 19 * 8, 2 * 8, next_pal1);
     SpriteControl(2, SPR_FRONT, 0);
-    SetSprite(3, next_tile2, 0, (GRID_X + 1) * 8, 16 * 8, next_pal2);
+    SetSprite(3, next_tile2, 0, 19 * 8, 3 * 8, next_pal2);
     SpriteControl(3, SPR_FRONT, 0);
 }

@@ -5,11 +5,11 @@
 
 #include "ngpc.h"
 
-/* Playfield: centered layout */
+/* Playfield: centered layout, deeper field */
 #define GRID_COLS   6
-#define GRID_ROWS   12
+#define GRID_ROWS   15
 #define GRID_X      7       /* tile X origin (centered: 7-12) */
-#define GRID_Y      2       /* tile Y origin */
+#define GRID_Y      3       /* tile Y origin (row 3, below HUD) */
 
 /* Gem types */
 #define GEM_EMPTY   0

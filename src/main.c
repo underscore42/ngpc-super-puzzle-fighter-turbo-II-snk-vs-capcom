@@ -30,11 +30,17 @@
 #define STATE_BOSS        7
 #define STATE_WIN         8
 #define STATE_LEVELCLEAR  9
+#define STATE_MODESEL     10
+#define STATE_CHARSEL1P   11
+
+#define MODE_STORY        0
+#define MODE_ENDLESS      1
 
 /* ============================================================
  * Globals
  * ============================================================ */
 static u8 game_state;
+static u8 game_mode;
 static u8 pad_cur;
 static u8 pad_prev;
 static u8 pad_press;
@@ -49,6 +55,10 @@ static void pause_init(void);
 static void levelclear_init(void);
 static void levelclear_update(void);
 static void win_update(void);
+static void modesel_init(void);
+static void modesel_update(void);
+static void charsel1p_init(void);
+static void charsel1p_update(void);
 
 /* ============================================================
  * Title screen — dark blue gradient, styled text
@@ -142,8 +152,8 @@ static void title_update(void)
 
     if (pad_press & J_A)
     {
-        game_state = STATE_CHARSEL;
-        charsel_init();
+        game_state = STATE_MODESEL;
+        modesel_init();
     }
 }
 
@@ -439,11 +449,261 @@ static void pause_update(void)
 }
 
 /* ============================================================
+ * Mode select — Story Mode or Endless Mode
+ * ============================================================ */
+static u8 mode_cursor;
+
+static void modesel_init(void)
+{
+    u8 i;
+    ClearScreen(SCR_1_PLANE);
+    ClearScreen(SCR_2_PLANE);
+    SetBackgroundColour(RGB(4, 6, 12));
+    for (i = 0; i < 64; i++) UnsetSprite(i);
+
+    SetPalette(SCR_1_PLANE, 0, 0, RGB(15,15,15), RGB(10,10,10), RGB(6,6,6));
+    SetPalette(SCR_1_PLANE, 1, 0, RGB(15,14,4), RGB(12,10,2), RGB(8,6,0));
+
+    PrintString(SCR_1_PLANE, 1, 3, 2, "GAME  MODE");
+
+    PrintString(SCR_1_PLANE, 0, 3, 6, "STORY  MODE");
+    PrintString(SCR_1_PLANE, 0, 3, 8, "PICK A TEAM");
+    PrintString(SCR_1_PLANE, 0, 3, 9, "BEAT 4 RIVALS");
+
+    PrintString(SCR_1_PLANE, 0, 3, 12, "ENDLESS MODE");
+    PrintString(SCR_1_PLANE, 0, 3, 14, "PICK A FIGHTER");
+    PrintString(SCR_1_PLANE, 0, 3, 15, "PLAY UNTIL KO");
+
+    PrintString(SCR_1_PLANE, 0, 4, 18, "A:OK  B:BACK");
+
+    mode_cursor = 0;
+    PrintString(SCR_1_PLANE, 1, 1, 6, ">");
+}
+
+static void modesel_update(void)
+{
+    if (pad_press & (J_UP | J_LEFT))
+    {
+        mode_cursor = 0;
+    }
+    if (pad_press & (J_DOWN | J_RIGHT))
+    {
+        mode_cursor = 1;
+    }
+
+    PrintString(SCR_1_PLANE, 0, 1, 6, " ");
+    PrintString(SCR_1_PLANE, 0, 1, 12, " ");
+    if (mode_cursor == 0)
+        PrintString(SCR_1_PLANE, 1, 1, 6, ">");
+    else
+        PrintString(SCR_1_PLANE, 1, 1, 12, ">");
+
+    if (pad_press & J_A)
+    {
+        if (mode_cursor == 0)
+        {
+            game_mode = MODE_STORY;
+            game_state = STATE_CHARSEL;
+            charsel_init();
+        }
+        else
+        {
+            game_mode = MODE_ENDLESS;
+            game_state = STATE_CHARSEL1P;
+            charsel1p_init();
+        }
+    }
+
+    if (pad_press & J_B)
+    {
+        game_state = STATE_TITLE;
+        title_init();
+    }
+}
+
+/* ============================================================
+ * 1P Character select — pick individual fighter for Endless
+ * ============================================================ */
+static u8 charsel1p_cursor;
+static u8 charsel1p_max;
+
+static const char * const all_fighter_names[11] = {
+    "SAKURA  ", "FELICIA ", "MORRIGAN", "CHUN-LI ",
+    "MAI     ", "YURI    ", "LEONA   ", "ATHENA  ",
+    "COTTON  ", "APPLI   ", "WOOL    "
+};
+
+static void charsel1p_init(void)
+{
+    u8 i;
+    ClearScreen(SCR_1_PLANE);
+    ClearScreen(SCR_2_PLANE);
+    SetBackgroundColour(RGB(4, 6, 12));
+    for (i = 0; i < 64; i++) UnsetSprite(i);
+
+    SetPalette(SCR_1_PLANE, 0, 0, RGB(15,15,15), RGB(10,10,10), RGB(6,6,6));
+    SetPalette(SCR_1_PLANE, 1, 0, RGB(15,14,4), RGB(12,10,2), RGB(8,6,0));
+    SetPalette(SCR_1_PLANE, 3, 0, RGB(4,14,15), RGB(2,10,12), RGB(0,6,8));
+
+    PrintString(SCR_1_PLANE, 1, 2, 0, "SELECT FIGHTER");
+
+    /* Show all available fighters */
+    PrintString(SCR_1_PLANE, 3, 1, 2, "CAPCOM");
+    PrintString(SCR_1_PLANE, 0, 1, 3, "SAKURA");
+    PrintString(SCR_1_PLANE, 0, 1, 4, "FELICIA");
+    PrintString(SCR_1_PLANE, 0, 1, 5, "MORRIGAN");
+    PrintString(SCR_1_PLANE, 0, 1, 6, "CHUN-LI");
+
+    PrintString(SCR_1_PLANE, 3, 11, 2, "SNK");
+    PrintString(SCR_1_PLANE, 0, 11, 3, "MAI");
+    PrintString(SCR_1_PLANE, 0, 11, 4, "YURI");
+    PrintString(SCR_1_PLANE, 0, 11, 5, "LEONA");
+    PrintString(SCR_1_PLANE, 0, 11, 6, "ATHENA");
+
+    /* Show Cotton team if unlocked */
+    charsel1p_max = 7;
+    if (save_is_cotton_unlocked())
+    {
+        charsel1p_max = 10;
+        PrintString(SCR_1_PLANE, 1, 4, 8, "SECRET");
+        PrintString(SCR_1_PLANE, 0, 1, 9, "COTTON");
+        PrintString(SCR_1_PLANE, 0, 1, 10, "APPLI");
+        PrintString(SCR_1_PLANE, 0, 11, 9, "WOOL");
+    }
+
+    PrintString(SCR_1_PLANE, 0, 2, 14, "ENDLESS MODE");
+    PrintString(SCR_1_PLANE, 0, 2, 15, "PLAY UNTIL KO!");
+    PrintString(SCR_1_PLANE, 0, 4, 18, "A:OK  B:BACK");
+
+    charsel1p_cursor = 0;
+
+    /* Show first fighter sprite */
+    SetPalette(SPRITE_PLANE, SPAL_P1, 0, RGB(15,15,15), RGB(8,8,12), RGB(4,4,8));
+    tiles_install_fighter(0, TILE_FIGHTER_BASE);
+    {
+        u8 tx;
+        u8 ty;
+        u8 idx;
+        u8 spr;
+        spr = 0;
+        for (ty = 0; ty < CHAR_TILES_H; ty++)
+        {
+            for (tx = 0; tx < CHAR_TILES_W; tx++)
+            {
+                idx = ty * CHAR_TILES_W + tx;
+                if (fighter_tile_used[0][idx])
+                {
+                    SetSprite(spr, TILE_FIGHTER_BASE + idx, 0,
+                        68 + tx * 8, 80 + ty * 8, SPAL_P1);
+                    SpriteControl(spr, SPR_FRONT, 0);
+                    spr++;
+                }
+            }
+        }
+    }
+}
+
+static void charsel1p_show_fighter(u8 char_id)
+{
+    u8 i;
+    u8 tx;
+    u8 ty;
+    u8 idx;
+    u8 spr;
+
+    for (i = 0; i < 32; i++) UnsetSprite(i);
+
+    tiles_install_fighter(char_id, TILE_FIGHTER_BASE);
+    spr = 0;
+    for (ty = 0; ty < CHAR_TILES_H; ty++)
+    {
+        for (tx = 0; tx < CHAR_TILES_W; tx++)
+        {
+            idx = ty * CHAR_TILES_W + tx;
+            if (fighter_tile_used[char_id][idx])
+            {
+                SetSprite(spr, TILE_FIGHTER_BASE + idx, 0,
+                    68 + tx * 8, 80 + ty * 8, SPAL_P1);
+                SpriteControl(spr, SPR_FRONT, 0);
+                spr++;
+            }
+        }
+    }
+
+    /* Show name */
+    PrintString(SCR_1_PLANE, 1, 5, 13, "          ");
+    PrintString(SCR_1_PLANE, 1, 5, 13, all_fighter_names[char_id]);
+}
+
+static void charsel1p_update(void)
+{
+    u8 changed;
+    changed = 0;
+
+    if (pad_press & (J_RIGHT | J_DOWN))
+    {
+        if (charsel1p_cursor < charsel1p_max)
+        {
+            charsel1p_cursor++;
+            changed = 1;
+        }
+    }
+    if (pad_press & (J_LEFT | J_UP))
+    {
+        if (charsel1p_cursor > 0)
+        {
+            charsel1p_cursor--;
+            changed = 1;
+        }
+    }
+
+    if (changed)
+    {
+        charsel1p_show_fighter(charsel1p_cursor);
+    }
+
+    if (pad_press & J_A)
+    {
+        u8 i;
+        for (i = 0; i < 64; i++) UnsetSprite(i);
+
+        /* Start endless mode: P1 = selected, VS = random opponent */
+        selected_team = 255;
+        current_round = 0;
+        current_level = 1;
+        max_rounds = 255;  /* endless */
+        game_state = STATE_GAME;
+        /* Pick an opponent that's not the same as P1 */
+        {
+            u8 vs;
+            vs = (charsel1p_cursor + 1) % 8;
+            game_init(charsel1p_cursor, vs, current_level);
+        }
+    }
+
+    if (pad_press & J_B)
+    {
+        u8 i;
+        for (i = 0; i < 64; i++) UnsetSprite(i);
+        game_state = STATE_MODESEL;
+        modesel_init();
+    }
+}
+
+/* ============================================================
  * Game over
  * ============================================================ */
 static void gameover_init(void)
 {
-    PrintString(SCR_1_PLANE, 0, 4, 8, "GAME  OVER");
+    PrintString(SCR_1_PLANE, 0, 4, 7, "GAME  OVER");
+
+    if (game_mode == MODE_ENDLESS)
+    {
+        PrintString(SCR_1_PLANE, 0, 4, 9, "ROUND:");
+        put_number(11, 9, (u16)(current_round + 1), 3);
+        save_set_highscore(score);
+    }
+
     PrintString(SCR_1_PLANE, 0, 3, 12, "A:RETRY B:QUIT");
     chars_set_state(CHAR_HURT);
     chars_set_vs_state(CHAR_WIN);
@@ -485,9 +745,24 @@ static void levelclear_update(void)
     if (pad_press & J_A)
     {
         current_round++;
-        if (current_round >= max_rounds)
+
+        if (game_mode == MODE_ENDLESS)
         {
-            /* Beat all 4 opponents — victory! */
+            /* Endless: next random opponent, level up, keep going */
+            u8 p1;
+            u8 vs;
+            save_set_highscore(score);
+            current_level++;
+            if (current_level > 10) current_level = 10;
+            p1 = player_char;
+            vs = (player_char + current_round) % 8;
+            if (vs == p1) vs = (vs + 1) % 8;
+            game_state = STATE_GAME;
+            game_init(p1, vs, current_level);
+        }
+        else if (current_round >= max_rounds)
+        {
+            /* Story: beat all opponents — victory! */
             save_set_team_cleared(selected_team);
             save_set_highscore(score);
 
@@ -497,7 +772,6 @@ static void levelclear_update(void)
             PrintString(SCR_1_PLANE, 0, 2, 6, "YOU ARE THE");
             PrintString(SCR_1_PLANE, 0, 2, 8, "PUZZLE CHAMPION!");
 
-            /* Check if secret team is now unlocked */
             if (save_is_cotton_unlocked())
             {
                 PrintString(SCR_1_PLANE, 0, 1, 11, "SECRET TEAM");
@@ -509,7 +783,7 @@ static void levelclear_update(void)
         }
         else
         {
-            /* Next opponent */
+            /* Story: next opponent */
             current_level = current_round + 1;
             game_state = STATE_GAME;
             game_init(get_p1_char(), get_vs_char(), current_level);
@@ -585,8 +859,16 @@ void main(void)
             title_update();
             break;
 
+        case STATE_MODESEL:
+            modesel_update();
+            break;
+
         case STATE_CHARSEL:
             charsel_update();
+            break;
+
+        case STATE_CHARSEL1P:
+            charsel1p_update();
             break;
 
         case STATE_GAME:
