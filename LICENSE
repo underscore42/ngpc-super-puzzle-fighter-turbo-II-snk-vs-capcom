@@ -1,34 +1,52 @@
-MIT License
+MIT License (Game Code Only)
 
-Copyright (c) 2026 Steven MacDonald / gandalf @ studioNOTsnk
+Copyright (c) 2025 underscore42
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+of the game source code (src/*.c, src/*.h, tools/*.py), to deal in the
+Software without restriction, including without limitation the rights to use,
+copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software is furnished to do
+so, subject to the following conditions:
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
 FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
 AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
+IN THE SOFTWARE.
 
 ---
 
-This is a homebrew game for the Neo Geo Pocket Color. It is not affiliated
-with, endorsed by, or connected to SNK Corporation, Atari, or any other
-company. "Neo Geo Pocket" is a trademark of SNK Corporation.
+ASSET NOTICE
 
-The game is inspired by the classic 1979 Atari Asteroids arcade game by
-Ed Logg and Lyle Rains.
+The sprite assets included in this repository are property of their
+respective copyright holders:
 
-The ameliandev NGPC framework (library.c/h, system.lib) is used under its
-original terms. The Toshiba TLCS-900H toolchain is proprietary and not
-included in this repository.
+- SNK vs Capcom: Match of the Millennium characters (c) SNK Corporation
+- Cotton series characters (c) Success Corporation
+- Super Puzzle Fighter II Turbo logo (c) Capcom Co., Ltd.
+
+These assets are included for non-commercial demonstration purposes only
+and are NOT covered by the MIT License above. They may not be used in
+commercial products without permission from the respective rights holders.
+
+The ameliandev framework files (common/) are subject to their own license
+terms. See: https://github.com/ameliandev/ngpc-project-template
+
+---
+
+DISCLAIMER
+
+This is a fan-made, non-commercial homebrew project created as a technical
+demonstration of Neo Geo Pocket Color game development. It is not endorsed
+by, affiliated with, or sponsored by SNK Corporation, Capcom Co. Ltd.,
+Success Corporation, or any of their subsidiaries.
+
+No revenue is generated from this project. The ROM is distributed freely
+for educational and entertainment purposes within the retro gaming
+homebrew community.

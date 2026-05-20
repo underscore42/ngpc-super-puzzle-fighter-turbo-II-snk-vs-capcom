@@ -5,6 +5,7 @@
 #include "gems.h"
 #include "game.h"
 #include "tiles.h"
+#include "sound.h"
 
 /* ============================================================
  * State
@@ -167,6 +168,7 @@ void gems_handle_input(u8 pad_press)
         if (cell_free(sr, sc))
         {
             pair_orient = new_orient;
+            sound_play(SFX_ROTATE);
         }
         else
         {

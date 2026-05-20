@@ -7,6 +7,7 @@
 #include "gems.h"
 #include "hud.h"
 #include "chars.h"
+#include "sound.h"
 
 /* ============================================================
  * State
@@ -126,6 +127,7 @@ void game_update(u8 pad_press)
             {
                 /* Can't drop further — lock */
                 gems_lock_to_grid();
+                sound_play(SFX_DROP);
                 phase = PHASE_LOCK;
                 chain_count = 0;
             }
@@ -172,6 +174,12 @@ void game_update(u8 pad_press)
             hud_update_score(score);
             hud_show_chain(chain_count);
 
+            /* Sound: crash on first clear, chain arpeggio on combos */
+            if (chain_count == 1)
+                sound_play(SFX_CRASH);
+            else
+                sound_play(SFX_CHAIN);
+
             /* Deal damage to VS: more chains = more damage */
             damage = cleared * chain_count;
             if (damage > vs_health)
@@ -188,11 +196,13 @@ void game_update(u8 pad_press)
             {
                 chars_set_state(CHAR_SPECIAL);
                 chars_set_vs_state(CHAR_HURT);
+                sound_play(SFX_ATTACK);
             }
             else
             {
                 chars_set_state(CHAR_ATTACK);
                 chars_set_vs_state(CHAR_HURT);
+                sound_play(SFX_ATTACK);
             }
 
             /* Check if VS is KO'd */
@@ -214,6 +224,7 @@ void game_update(u8 pad_press)
         if (grid_check_power_gems())
         {
             chars_set_state(CHAR_ATTACK);
+            sound_play(SFX_POWER_GEM);
         }
         field_draw_grid();
 
@@ -270,6 +281,8 @@ void game_update(u8 pad_press)
             field_draw_grid();
             chars_set_vs_state(CHAR_ATTACK);
             chars_set_state(CHAR_HURT);
+            sound_play(SFX_GARBAGE);
+            sound_play(SFX_HURT);
         }
     }
 

@@ -164,9 +164,12 @@ static u8 selected_team;    /* 0=Capcom, 1=SNK, 2=Cotton */
 static u8 current_round;    /* 0-3 (or 0-1 for Cotton) */
 static u8 max_rounds;       /* 4 for CvS, 2 for Cotton */
 
-/* Opponent order: if you pick Capcom, fight SNK team in order */
+/* Base team rosters */
 static const u8 capcom_team[4] = { 0, 1, 2, 3 };
 static const u8 snk_team[4]    = { 4, 5, 6, 7 };
+
+/* Shuffled opponent order — regenerated each playthrough */
+static u8 opponent_order[4];
 
 /* Cotton team: Cotton+Silk vs Wool, Appli+Needle vs Wool */
 static const u8 cotton_p1[2]   = { CHAR_COTTON, CHAR_APPLI };
@@ -177,6 +180,31 @@ static const char * const char_names[11] = {
     "MAI     ", "YURI    ", "LEONA   ", "ATHENA  ",
     "COTTON  ", "APPLI   ", "WOOL    "
 };
+
+static void shuffle_opponents(const u8 *src)
+{
+    /* Fisher-Yates shuffle using frame_count as seed */
+    u8 i;
+    u8 j;
+    u8 tmp;
+    u16 rng;
+
+    rng = frame_count ^ 0xBEEF;
+    for (i = 0; i < 4; i++)
+    {
+        opponent_order[i] = src[i];
+    }
+    for (i = 3; i > 0; i--)
+    {
+        rng = rng ^ (rng << 5);
+        rng = rng ^ (rng >> 3);
+        rng = rng ^ (rng << 7);
+        j = (u8)(rng % (i + 1));
+        tmp = opponent_order[i];
+        opponent_order[i] = opponent_order[j];
+        opponent_order[j] = tmp;
+    }
+}
 
 static u8 get_p1_char(void)
 {
@@ -192,10 +220,8 @@ static u8 get_vs_char(void)
 {
     if (selected_team == 2)
         return cotton_vs[current_round < 2 ? current_round : 0];
-    else if (selected_team == 0)
-        return snk_team[current_round < 4 ? current_round : 0];
-    else
-        return capcom_team[current_round < 4 ? current_round : 0];
+    /* Use shuffled opponent order */
+    return opponent_order[current_round < 4 ? current_round : 0];
 }
 
 static void charsel_hide_sprites(void)
@@ -413,7 +439,15 @@ static void charsel_update(void)
         current_round = 0;
         current_level = 1;
         max_rounds = (selected_team == 2) ? 2 : 4;
+
+        /* Shuffle opponent order for variety */
+        if (selected_team == 0)
+            shuffle_opponents(snk_team);
+        else if (selected_team == 1)
+            shuffle_opponents(capcom_team);
+
         game_state = STATE_GAME;
+        sound_start_bgm();
         game_init(get_p1_char(), get_vs_char(), current_level);
     }
 
@@ -421,6 +455,7 @@ static void charsel_update(void)
     {
         charsel_hide_sprites();
         game_state = STATE_TITLE;
+        sound_play(SFX_MENU_BLIP);
         title_init();
     }
 }
@@ -696,6 +731,7 @@ static void charsel1p_update(void)
 static void gameover_init(void)
 {
     PrintString(SCR_1_PLANE, 0, 4, 7, "GAME  OVER");
+    sound_play(SFX_KO);
 
     if (game_mode == MODE_ENDLESS)
     {
@@ -736,6 +772,7 @@ static void levelclear_init(void)
     PrintString(SCR_1_PLANE, 0, 4, 10, "PRESS  A");
     chars_set_state(CHAR_WIN);
     chars_set_vs_state(CHAR_HURT);
+    sound_play(SFX_WIN);
 }
 
 static void levelclear_update(void)
@@ -824,8 +861,9 @@ void main(void)
     /* Enable BG colour */
     *((u8*)0x8118) = 0x80;
 
-    /* Install sound driver */
+    /* Install sound driver and effects */
     InstallSoundDriver();
+    sound_init();
 
     /* Install custom tiles */
     tiles_install();
