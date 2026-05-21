@@ -174,4 +174,4 @@ For a commercially distributable version with original artwork, see the planned 
 
 *Built with love for the Neo Geo Pocket Color — the best handheld that deserved more games.*
 
-*underscore42 — 2025*
+*underscore42 — 2026*
