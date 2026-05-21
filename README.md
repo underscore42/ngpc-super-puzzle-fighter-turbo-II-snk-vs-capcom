@@ -5,7 +5,7 @@
 ![Title Screen](media/spft2-cart-regular.png)
 ## Screenshots
 
-*Coming soon*See [screenshots/](https://github.com/underscore42/ngpc-super-puzzle-fighter-turbo-II-snk-vs-capcom/tree/main/screenshots) directory.
+*Coming soon*See [screenshots/](https://github.com/underscore42/ngpc-super-puzzle-fighter-turbo-II-snk-vs-capcom/tree/main/snaps) directory.
 | Menu | Gameplay |
 |---|---|
 | ![title](snaps/cotton_n_silk-0001.png) | ![team capcom](snaps/cotton_n_silk-0002.png) |
