@@ -38,7 +38,7 @@ static const SOUNDEFFECT sfx_table[] = {
       15, 1, 1, 0, 0, 15 },
 
     /* 3: SFX_CRASH_NOISE — noise channel for crack texture */
-    { 2, 10, 0, 0x0004, 0x0000, 1, 0, 0x0001, 0x0007,
+    { 2, 10, 0, 0x0004, 0x0002, 1, 0, 0x0001, 0x0007,
       14, 2, 1, 0, 0, 14 },
 
     /* 4: SFX_CHAIN — rising arpeggio for combos */
@@ -62,7 +62,7 @@ static const SOUNDEFFECT sfx_table[] = {
       14, 2, 1, 0, 0, 14 },
 
     /* 9: SFX_HURT_NOISE — noise component of hurt */
-    { 2, 8, 0, 0x0005, 0x0000, 1, 0, 0x0003, 0x0007,
+    { 2, 8, 0, 0x0005, 0x0002, 1, 0, 0x0003, 0x0007,
       10, 2, 1, 0, 0, 10 },
 
     /* 10: SFX_KO — dramatic descending with punch */
@@ -71,18 +71,18 @@ static const SOUNDEFFECT sfx_table[] = {
 
     /* 11: SFX_WIN — victory jingle: ascending major chord feel */
     { 0, 24, 0, 0x0140, 0x0010, 2, 1, 0x0080, 0x0180,
-      14, 0, 1, 0, 14, 14 },
+      14, 1, 1, 0, 0, 14 },
 
     /* 12: SFX_WIN2 — harmony on channel 1 */
     { 1, 24, 0, 0x00A0, 0x0010, 2, 1, 0x0060, 0x0120,
-      12, 0, 1, 0, 12, 12 },
+      12, 1, 1, 0, 0, 12 },
 
     /* 13: SFX_GAMEOVER — sad descending minor */
     { 0, 30, 0, 0x00A0, 0x0008, 2, 0, 0x0080, 0x0300,
       13, 1, 2, 0, 0, 13 },
 
     /* 14: SFX_MENU — menu blip */
-    { 0, 3, 0, 0x0080, 0x0000, 1, 0, 0x0080, 0x0080,
+    { 0, 3, 0, 0x0080, 0x0008, 1, 0, 0x0070, 0x0090,
       10, 4, 1, 0, 0, 10 },
 
     /* 15: SFX_BGM1 — background melody loop: bouncing tone on ch0 */
@@ -100,6 +100,7 @@ static u8 sounds_installed;
 
 void sound_init(void)
 {
+    InstallSoundDriver();
     InstallSounds((SOUNDEFFECT *)sfx_table, SFX_COUNT);
     sounds_installed = 1;
 }

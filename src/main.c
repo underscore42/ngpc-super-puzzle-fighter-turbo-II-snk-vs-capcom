@@ -76,7 +76,7 @@ static void title_init(void)
 
     ClearScreen(SCR_1_PLANE);
     ClearScreen(SCR_2_PLANE);
-    SetBackgroundColour(RGB(4, 6, 12));
+    SetBackgroundColour(RGB(2, 4, 6));
 
     /* Clear all sprites */
     for (i = 0; i < 64; i++) UnsetSprite(i);
@@ -321,7 +321,7 @@ static void charsel_init(void)
 {
     ClearScreen(SCR_1_PLANE);
     ClearScreen(SCR_2_PLANE);
-    SetBackgroundColour(RGB(4, 6, 12));
+    SetBackgroundColour(RGB(2, 4, 6));
 
     /* Band on scroll plane 2 (in front) */
     {
@@ -493,7 +493,7 @@ static void modesel_init(void)
     u8 i;
     ClearScreen(SCR_1_PLANE);
     ClearScreen(SCR_2_PLANE);
-    SetBackgroundColour(RGB(4, 6, 12));
+    SetBackgroundColour(RGB(2, 4, 6));
     for (i = 0; i < 64; i++) UnsetSprite(i);
 
     SetPalette(SCR_1_PLANE, 0, 0, RGB(15,15,15), RGB(10,10,10), RGB(6,6,6));
@@ -573,7 +573,7 @@ static void charsel1p_init(void)
     u8 i;
     ClearScreen(SCR_1_PLANE);
     ClearScreen(SCR_2_PLANE);
-    SetBackgroundColour(RGB(4, 6, 12));
+    SetBackgroundColour(RGB(2, 4, 6));
     for (i = 0; i < 64; i++) UnsetSprite(i);
 
     SetPalette(SCR_1_PLANE, 0, 0, RGB(15,15,15), RGB(10,10,10), RGB(6,6,6));
