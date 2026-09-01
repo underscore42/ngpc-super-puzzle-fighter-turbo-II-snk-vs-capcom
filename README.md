@@ -2,7 +2,14 @@
 
 **A homebrew puzzle fighter for the Neo Geo Pocket Color**
 
-![Title Screen](screenshots/title.png)
+![Title Screen](media/spft2-cart-regular.png)
+## Screenshots
+
+*Coming soon*See [screenshots/](https://github.com/underscore42/ngpc-super-puzzle-fighter-turbo-II-snk-vs-capcom/tree/main/snaps) directory.
+| Menu | Gameplay |
+|---|---|
+| ![title](snaps/cotton_n_silk-0001.png) | ![team capcom](snaps/cotton_n_silk-0002.png) |
+| ![team snk](snaps/cotton_n_silk-0003.png) | ![game play](snaps/cotton_n_silk-0004.png) |
 
 ## About
 
@@ -99,9 +106,7 @@ src/
 - **Playfield:** 6 columns x 15 rows
 - **Tile RAM:** 248 title tiles + 7 gem tiles + 6 border tiles + fighter animation frames
 
-## Screenshots
 
-*Coming soon*
 
 ## Credits & Acknowledgements
 
@@ -169,4 +174,4 @@ For a commercially distributable version with original artwork, see the planned 
 
 *Built with love for the Neo Geo Pocket Color — the best handheld that deserved more games.*
 
-*underscore42 — 2025*
+*underscore42 — 2026*
