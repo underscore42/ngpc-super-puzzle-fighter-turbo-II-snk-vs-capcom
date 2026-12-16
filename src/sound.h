@@ -20,6 +20,7 @@
 
 void sound_init(void);
 void sound_play(u8 sfx_id);
+void sound_update(void);     /* call once a frame, right after WaitVsync() */
 void sound_start_bgm(void);
 void sound_stop_bgm(void);
 

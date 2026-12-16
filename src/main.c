@@ -862,7 +862,6 @@ void main(void)
     *((u8*)0x8118) = 0x80;
 
     /* Install sound driver and effects */
-    InstallSoundDriver();
     sound_init();
 
     /* Install custom tiles */
@@ -884,6 +883,7 @@ void main(void)
     for (;;)
     {
         WaitVsync();
+	sound_update();
 
         /* Read input */
         pad_cur = JOYPAD & 0x7F;

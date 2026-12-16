@@ -11,6 +11,13 @@
  *
  * Tone values: lower = higher pitch. ~0x0040 = very high, ~0x03FF = very low
  * Volume: 0-15, 15 = loudest
+ *
+ * 2026-12 fix: PlaySound() hands the Z80 driver ONE request through a
+ * mailbox; two calls in the same frame overwrite each other, so the first
+ * of every pair (crash + noise, hurt + noise, win + harmony, melody + bass)
+ * never played. Requests now go into a small queue and sound_update()
+ * sends one a frame. The table is also non-const and sized: a const table
+ * sits in ROM, which the driver install is not happy with.
  */
 
 #include "ngpc.h"
@@ -24,7 +31,9 @@
  *               InitVol, VolStep, VolSpeed, VolOWB,
  *               VolLower, VolUpper}
  * ============================================================ */
-static const SOUNDEFFECT sfx_table[] = {
+#define SFX_COUNT 17
+
+static SOUNDEFFECT sfx_table[SFX_COUNT] = {
     /* 0: SFX_DROP — gem lands: short descending plop */
     { 0, 8, 0, 0x0100, 0x0020, 2, 0, 0x0080, 0x0300,
       12, 2, 1, 0, 0, 12 },
@@ -94,15 +103,36 @@ static const SOUNDEFFECT sfx_table[] = {
       6, 0, 1, 0, 6, 6 },
 };
 
-#define SFX_COUNT 17
-
 static u8 sounds_installed;
+
+/* ---- one request a frame ---------------------------------------------- */
+#define SQ_LEN 4
+static u8 sq[SQ_LEN];      /* 1-based PlaySound numbers waiting */
+static u8 sq_n;
+
+static void queue(u8 n)
+{
+    u8 i;
+    for (i = 0; i < sq_n; i++) if (sq[i] == n) return;     /* already waiting */
+    if (sq_n < SQ_LEN) sq[sq_n++] = n;
+    else sq[SQ_LEN - 1] = n;                               /* full: newest wins */
+}
+
+void sound_update(void)
+{
+    u8 i;
+    if (!sounds_installed || sq_n == 0) return;
+    PlaySound(sq[0]);
+    for (i = 1; i < sq_n; i++) sq[i - 1] = sq[i];
+    sq_n--;
+}
 
 void sound_init(void)
 {
     InstallSoundDriver();
-    InstallSounds((SOUNDEFFECT *)sfx_table, SFX_COUNT);
+    InstallSounds(sfx_table, SFX_COUNT);
     sounds_installed = 1;
+    sq_n = 0;
 }
 
 void sound_play(u8 sfx_id)
@@ -111,53 +141,26 @@ void sound_play(u8 sfx_id)
 
     switch (sfx_id)
     {
-    case SFX_DROP:
-        PlaySound(1);   /* 1-indexed */
-        break;
-    case SFX_ROTATE:
-        PlaySound(2);
-        break;
-    case SFX_CRASH:
-        PlaySound(3);
-        PlaySound(4);   /* crash + noise together */
-        break;
-    case SFX_CHAIN:
-        PlaySound(5);
-        break;
-    case SFX_GARBAGE:
-        PlaySound(6);
-        break;
-    case SFX_POWER_GEM:
-        PlaySound(7);
-        break;
-    case SFX_ATTACK:
-        PlaySound(8);
-        break;
-    case SFX_HURT:
-        PlaySound(9);
-        PlaySound(10);  /* hurt + noise */
-        break;
-    case SFX_KO:
-        PlaySound(11);
-        break;
-    case SFX_WIN:
-        PlaySound(12);
-        PlaySound(13);  /* harmony */
-        break;
-    case SFX_GAMEOVER:
-        PlaySound(14);
-        break;
-    case SFX_MENU_BLIP:
-        PlaySound(15);
-        break;
+    case SFX_DROP:      queue(1); break;           /* 1-indexed */
+    case SFX_ROTATE:    queue(2); break;
+    case SFX_CRASH:     queue(3); queue(4); break; /* crash, then its noise a frame later */
+    case SFX_CHAIN:     queue(5); break;
+    case SFX_GARBAGE:   queue(6); break;
+    case SFX_POWER_GEM: queue(7); break;
+    case SFX_ATTACK:    queue(8); break;
+    case SFX_HURT:      queue(9); queue(10); break;
+    case SFX_KO:        queue(11); break;
+    case SFX_WIN:       queue(12); queue(13); break;
+    case SFX_GAMEOVER:  queue(14); break;
+    case SFX_MENU_BLIP: queue(15); break;
     }
 }
 
 void sound_start_bgm(void)
 {
     if (!sounds_installed) return;
-    PlaySound(16);   /* melody loop */
-    PlaySound(17);   /* bass loop */
+    queue(16);   /* melody loop */
+    queue(17);   /* bass loop, a frame later */
 }
 
 void sound_stop_bgm(void)
