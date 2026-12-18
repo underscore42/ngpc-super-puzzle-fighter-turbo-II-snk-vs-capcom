@@ -33,7 +33,7 @@
  * ============================================================ */
 #define SFX_COUNT 17
 
-static SOUNDEFFECT sfx_table[SFX_COUNT] = {
+static const SOUNDEFFECT sfx_table[SFX_COUNT] = {
     /* 0: SFX_DROP — gem lands: short descending plop */
     { 0, 8, 0, 0x0100, 0x0020, 2, 0, 0x0080, 0x0300,
       12, 2, 1, 0, 0, 12 },
